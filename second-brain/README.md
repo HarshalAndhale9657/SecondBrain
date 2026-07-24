@@ -1,4 +1,10 @@
-# Second Brain — Local AI Browsing Assistant
+# 🧠 Second Brain — Local AI Browsing Assistant
+
+[![Manifest V3](https://img.shields.io/badge/Manifest-V3-blue)](https://developer.chrome.com/docs/extensions/mv3/)
+[![100% Local Privacy](https://img.shields.io/badge/Privacy-100%25_Local-success)](#privacy-model)
+[![Built with WXT](https://img.shields.io/badge/Built_with-WXT-orange)](https://wxt.dev)
+[![Vector DB](https://img.shields.io/badge/Database-PGlite_&_pgvector-purple)](#tech-stack)
+
 
 Second Brain is a privacy-first Chrome Extension that builds a local Retrieval-Augmented Generation (RAG) pipeline over your browsing history. It passively indexes pages you visit using in-browser vector embeddings and a local WebAssembly Postgres database, then lets you ask natural-language questions about anything you've read — all without your data leaving your device.
 
@@ -123,32 +129,65 @@ The 384-dimensional embeddings stored in the database **cannot be reversed to re
 
 ## Architecture
 
-```
-Content Script (content.ts)          Service Worker (background.ts)
-  ├─ DOM observation                    ├─ Central message router
-  ├─ Readability.js extraction          ├─ processCapture pipeline
-  ├─ SPA navigation detection           ├─ handleQuery pipeline
-  └─ CAPTURE message ──────────────────→├─ LLM generation (Groq/Gemini/Ollama)
-                                        ├─ Blocklist enforcement
-                                        └─ History backfill
-                                            │
-                                            ▼
-                                     Offscreen Document (offscreen/main.ts)
-                                        ├─ Transformers.js (ONNX WASM)
-                                        ├─ Xenova/all-MiniLM-L6-v2 model
-                                        └─ EMBED_TEXT → EMBED_RESPONSE
-                                            │
-                                            ▼
-                                     PGlite Database (pglite-db.ts)
-                                        ├─ PostgreSQL in WebAssembly
-                                        ├─ pgvector extension
-                                        ├─ HNSW index on embeddings
-                                        └─ Persisted to IndexedDB
+```mermaid
+flowchart TD
+    %% Define styles
+    classDef browser fill:#f9f9f9,stroke:#333,stroke-width:2px;
+    classDef worker fill:#e1f5fe,stroke:#0288d1,stroke-width:2px;
+    classDef storage fill:#e8f5e9,stroke:#388e3c,stroke-width:2px;
+    classDef ui fill:#fff3e0,stroke:#f57c00,stroke-width:2px;
+    classDef llm fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px;
 
-Side Panel (React)
-  ├─ ChatView — Ask questions, see answers with citations
-  ├─ IndexBrowser — Browse/search/delete indexed pages
-  └─ SettingsPanel — LLM config, blocklist, backfill, wipe
+    %% Components
+    subgraph Content["Browser Tab (Content Script)"]
+        Readability["Readability.js<br/>(Text Extraction)"]
+        SPA["MutationObserver<br/>(SPA Navigation)"]
+    end
+    class Content browser;
+
+    subgraph Background["Service Worker (background.ts)"]
+        Router["Message Router"]
+        Blocklist["Blocklist Engine"]
+        RAG["Hybrid RAG Pipeline<br/>(Vector + Decay + MMR)"]
+    end
+    class Background worker;
+
+    subgraph Offscreen["Offscreen Document"]
+        Transformers["Transformers.js<br/>(Xenova/all-MiniLM-L6-v2)"]
+    end
+    class Offscreen worker;
+
+    subgraph Database["Local Vector Database"]
+        PGlite["PGlite (WASM PostgreSQL)"]
+        PGVector["pgvector (HNSW Index)"]
+        IndexedDB["IndexedDB (Persistence)"]
+    end
+    class Database storage;
+
+    subgraph Interface["Side Panel UI (React)"]
+        Chat["Chat Interface"]
+        Search["Index Browser"]
+    end
+    class Interface ui;
+
+    ExternalLLM["External LLM API<br/>(Groq/Gemini/Ollama)"]
+    class ExternalLLM llm;
+
+    %% Connections
+    Readability -- "Extracted Text" --> Router
+    SPA -- "State Change" --> Readability
+    Router -- "Check Domain" --> Blocklist
+    Blocklist -- "Allowed" --> Transformers
+    Transformers -- "Generate 384d Embeddings" --> PGlite
+    PGlite --- PGVector
+    PGVector --- IndexedDB
+    
+    Chat -- "Natural Language Query" --> RAG
+    Search -- "Manage Indexed Pages" --> PGlite
+    RAG -- "Search Context" --> PGlite
+    PGlite -- "Top-K Chunks" --> RAG
+    RAG -- "Context + Prompt" --> ExternalLLM
+    ExternalLLM -- "Streaming Answer" --> Chat
 ```
 
 ## Tech Stack
