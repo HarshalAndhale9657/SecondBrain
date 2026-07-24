@@ -96,7 +96,6 @@ The extension is designed so that **all data capture, storage, and retrieval hap
 | SimHash fingerprints | PGlite → IndexedDB | ❌ Never |
 | Document URLs, titles, timestamps | PGlite → IndexedDB | ❌ Never |
 | Blocklist configuration | chrome.storage.local | ❌ Never |
-| LLM API key | chrome.storage.local | ⚠️ Sent to LLM provider only |
 | Query + top-5 context chunks | LLM API (Groq/Gemini/Ollama) | ⚠️ Only when you ask a question |
 
 ### What Is Never Captured
