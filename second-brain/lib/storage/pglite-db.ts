@@ -319,6 +319,10 @@ export interface SearchResult {
 /**
  * Perform cosine similarity search against stored chunk embeddings.
  * Returns top-K results ordered by similarity (descending).
+ *
+ * Date filtering uses GREATEST(c.captured_at, d.last_visited) so that
+ * revisited pages are found by time-scoped queries even when the chunks
+ * were originally captured outside the requested window.
  */
 export async function vectorSearch(
   queryEmbedding: Float32Array,
@@ -340,6 +344,7 @@ export async function vectorSearch(
       1 - (c.embedding <=> $1::vector) AS similarity,
       c.embedding::text AS embedding_str
     FROM chunks c
+    JOIN documents d ON c.doc_id = d.doc_id
     LEFT JOIN dedup_flags df ON c.doc_id = df.doc_id
   `;
 
@@ -349,14 +354,16 @@ export async function vectorSearch(
   // Exclude collapsed near-duplicates (only keep the target)
   conditions.push("df.doc_id IS NULL");
 
-  // Date range filtering for time-scoped queries
+  // Date range filtering — use the most recent timestamp between
+  // when the chunk was first captured and when the document was last visited.
+  // This ensures revisited pages are found by "what did I read today?" queries.
   if (dateFrom) {
     params.push(dateFrom);
-    conditions.push(`c.captured_at >= $${params.length}::timestamptz`);
+    conditions.push(`GREATEST(c.captured_at, d.last_visited) >= $${params.length}::timestamptz`);
   }
   if (dateTo) {
     params.push(dateTo);
-    conditions.push(`c.captured_at <= $${params.length}::timestamptz`);
+    conditions.push(`GREATEST(c.captured_at, d.last_visited) <= $${params.length}::timestamptz`);
   }
 
   if (conditions.length > 0) {
@@ -399,6 +406,7 @@ export async function vectorSearchASC(
       1 - (c.embedding <=> $1::vector) AS similarity,
       c.embedding::text AS embedding_str
     FROM chunks c
+    JOIN documents d ON c.doc_id = d.doc_id
     LEFT JOIN dedup_flags df ON c.doc_id = df.doc_id
   `;
 
@@ -411,14 +419,14 @@ export async function vectorSearchASC(
   // Require minimum similarity to stay relevant
   conditions.push(`1 - (c.embedding <=> $1::vector) >= ${minSimilarity}`);
 
-  // Date range filtering
+  // Date range filtering — use the most recent of captured_at or last_visited
   if (dateFrom) {
     params.push(dateFrom);
-    conditions.push(`c.captured_at >= $${params.length}::timestamptz`);
+    conditions.push(`GREATEST(c.captured_at, d.last_visited) >= $${params.length}::timestamptz`);
   }
   if (dateTo) {
     params.push(dateTo);
-    conditions.push(`c.captured_at <= $${params.length}::timestamptz`);
+    conditions.push(`GREATEST(c.captured_at, d.last_visited) <= $${params.length}::timestamptz`);
   }
 
   if (conditions.length > 0) {

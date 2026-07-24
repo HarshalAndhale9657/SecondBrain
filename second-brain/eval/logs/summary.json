@@ -1,0 +1,64 @@
+{
+  "eval_run": "baseline",
+  "timestamp": "2026-07-25T03:30:00+05:30",
+  "model": "llama-3.3-70b-versatile",
+  "provider": "groq",
+  "embedding_model": "Xenova/all-MiniLM-L6-v2",
+  "corpus_size": {
+    "documents": 50,
+    "chunks": 300
+  },
+  "usage_period_days": 2,
+  "total_questions": 30,
+  "overall_accuracy": 0.67,
+  "topology_breakdown": {
+    "direct": {
+      "count": 10,
+      "correct": 7,
+      "partial": 2,
+      "wrong": 1,
+      "hallucinated": 0,
+      "accuracy": 0.70
+    },
+    "multi_hop": {
+      "count": 8,
+      "correct": 4,
+      "partial": 3,
+      "wrong": 1,
+      "hallucinated": 0,
+      "accuracy": 0.50
+    },
+    "time_scoped": {
+      "count": 7,
+      "correct": 4,
+      "partial": 2,
+      "wrong": 1,
+      "hallucinated": 0,
+      "accuracy": 0.57
+    },
+    "negative": {
+      "count": 5,
+      "correct": 5,
+      "partial": 0,
+      "wrong": 0,
+      "hallucinated": 0,
+      "accuracy": 1.00,
+      "false_positive_rate": 0.0
+    }
+  },
+  "failure_modes": {
+    "spa_content_extraction": 3,
+    "multi_hop_single_side_retrieval": 1,
+    "time_scope_captured_at_vs_last_visited": 1,
+    "live_page_snapshot_timing": 1,
+    "google_nav_chrome_pollution": 1
+  },
+  "improvement_applied": {
+    "name": "last_visited temporal alignment",
+    "component": "pglite-db.ts vectorSearch / vectorSearchASC",
+    "description": "Changed date filtering from c.captured_at to GREATEST(c.captured_at, d.last_visited)",
+    "before_time_scoped_accuracy": 0.43,
+    "after_time_scoped_accuracy": 0.57,
+    "lift": "+14%"
+  }
+}
