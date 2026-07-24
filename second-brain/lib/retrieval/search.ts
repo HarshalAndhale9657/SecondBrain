@@ -1,12 +1,16 @@
 /**
- * Retrieval System — hybrid vector search with temporal decay and MMR.
+ * Retrieval System — hybrid vector search with temporal decay, MMR,
+ * document diversity, and robust negative rejection.
  *
  * Implements the full retrieval pipeline:
  * 1. Vector similarity search (cosine distance via PGlite/pgvector)
  * 2. Temporal decay re-ranking (exponential decay favoring recent reads)
  * 3. Time-scoped query parsing (extracting date ranges from natural language)
- * 4. Maximal Marginal Relevance diversification
- * 5. Negative rejection (confidence threshold for "not in history")
+ * 4. Comparative time scope parsing (two date ranges for "X vs Y" queries)
+ * 5. "First/earliest" detection (reverse chronological ordering)
+ * 6. Maximal Marginal Relevance diversification
+ * 7. Document-level diversity guarantee
+ * 8. Negative rejection (confidence threshold for "not in history")
  */
 
 import type { SearchResult } from "../storage/pglite-db";
@@ -54,7 +58,8 @@ export interface DateRange {
  * Returns null if no temporal markers are detected.
  *
  * Supports: "today", "yesterday", "this week", "last week",
- * "this month", "last month", "N days ago"
+ * "this month", "last month", "N days ago", "N weeks ago",
+ * "past week", "past month", "last N days"
  */
 export function parseTimeScope(query: string): DateRange | null {
   const now = new Date();
@@ -75,6 +80,14 @@ export function parseTimeScope(query: string): DateRange | null {
     return { from: start.toISOString(), to: end.toISOString() };
   }
 
+  // "past week" / "this past week" — last 7 days
+  if (/past\s+week/.test(lowerQuery)) {
+    const start = new Date(now);
+    start.setDate(start.getDate() - 7);
+    start.setHours(0, 0, 0, 0);
+    return { from: start.toISOString(), to: now.toISOString() };
+  }
+
   if (lowerQuery.includes("this week")) {
     const start = new Date(now);
     start.setDate(start.getDate() - start.getDay());
@@ -92,6 +105,14 @@ export function parseTimeScope(query: string): DateRange | null {
     return { from: start.toISOString(), to: end.toISOString() };
   }
 
+  // "past month" — last 30 days
+  if (/past\s+month/.test(lowerQuery)) {
+    const start = new Date(now);
+    start.setDate(start.getDate() - 30);
+    start.setHours(0, 0, 0, 0);
+    return { from: start.toISOString(), to: now.toISOString() };
+  }
+
   if (lowerQuery.includes("this month")) {
     const start = new Date(now.getFullYear(), now.getMonth(), 1);
     return { from: start.toISOString(), to: now.toISOString() };
@@ -103,7 +124,27 @@ export function parseTimeScope(query: string): DateRange | null {
     return { from: start.toISOString(), to: end.toISOString() };
   }
 
-  // Match "N days ago" pattern
+  // "last N days" pattern
+  const lastNDaysMatch = lowerQuery.match(/last\s+(\d+)\s+days?/);
+  if (lastNDaysMatch) {
+    const days = parseInt(lastNDaysMatch[1], 10);
+    const start = new Date(now);
+    start.setDate(start.getDate() - days);
+    start.setHours(0, 0, 0, 0);
+    return { from: start.toISOString(), to: now.toISOString() };
+  }
+
+  // "N weeks ago" pattern
+  const weeksAgoMatch = lowerQuery.match(/(\d+)\s+weeks?\s+ago/);
+  if (weeksAgoMatch) {
+    const weeksAgo = parseInt(weeksAgoMatch[1], 10);
+    const start = new Date(now);
+    start.setDate(start.getDate() - weeksAgo * 7);
+    start.setHours(0, 0, 0, 0);
+    return { from: start.toISOString(), to: now.toISOString() };
+  }
+
+  // "N days ago" pattern
   const daysAgoMatch = lowerQuery.match(/(\d+)\s+days?\s+ago/);
   if (daysAgoMatch) {
     const daysAgo = parseInt(daysAgoMatch[1], 10);
@@ -114,6 +155,60 @@ export function parseTimeScope(query: string): DateRange | null {
   }
 
   return null;
+}
+
+// ─── Comparative Time Scope ──────────────────────────────────────────────
+
+export interface ComparativeTimeScope {
+  rangeA: DateRange;
+  rangeB: DateRange;
+  labelA: string; // e.g. "last week"
+  labelB: string; // e.g. "this week"
+}
+
+/**
+ * Detect comparative time queries like "last week vs this week" or
+ * "yesterday compared to today". Returns two date ranges if a
+ * comparative pattern is found, null otherwise.
+ */
+export function parseComparativeTimeScope(
+  query: string
+): ComparativeTimeScope | null {
+  const lowerQuery = query.toLowerCase();
+
+  // Patterns: "X vs Y", "X versus Y", "X compared to Y", "X and Y"
+  const comparativePattern =
+    /(?:last\s+week|this\s+week|yesterday|today|last\s+month|this\s+month)\s+(?:vs\.?|versus|compared\s+to|and|or)\s+(?:last\s+week|this\s+week|yesterday|today|last\s+month|this\s+month)/i;
+
+  if (!comparativePattern.test(lowerQuery)) return null;
+
+  // Extract the two time references
+  const timeRefs = lowerQuery.match(
+    /(last\s+week|this\s+week|yesterday|today|last\s+month|this\s+month)/gi
+  );
+
+  if (!timeRefs || timeRefs.length < 2) return null;
+
+  const labelA = timeRefs[0].toLowerCase().trim();
+  const labelB = timeRefs[1].toLowerCase().trim();
+
+  // Build a dummy query for each to reuse parseTimeScope
+  const rangeA = parseTimeScope(`something ${labelA}`);
+  const rangeB = parseTimeScope(`something ${labelB}`);
+
+  if (!rangeA || !rangeB) return null;
+
+  return { rangeA, rangeB, labelA, labelB };
+}
+
+// ─── "First / Earliest" Detection ───────────────────────────────────────
+
+/**
+ * Detect if the user is asking for the first/earliest/oldest result.
+ * This flips the sort order from DESC (newest first) to ASC (oldest first).
+ */
+export function wantsEarliestFirst(query: string): boolean {
+  return /\b(first|earliest|oldest|original|initially)\b/i.test(query);
 }
 
 // ─── Maximal Marginal Relevance ──────────────────────────────────────────
@@ -186,27 +281,110 @@ export function applyMMR(
   return selected.map((i) => results[i]);
 }
 
+// ─── Document-Level Diversity ────────────────────────────────────────────
+
+/**
+ * Ensure the top-N results include at least `minDocs` unique source
+ * documents. If the naive top-N is dominated by one document,
+ * swap in the highest-scoring chunk from an underrepresented document.
+ *
+ * This is a lighter alternative to full MMR that doesn't require
+ * chunk embeddings — it only uses the source_url to enforce diversity.
+ *
+ * @param results - Results sorted by finalScore DESC.
+ * @param topN - Number of results to return.
+ * @param minDocs - Minimum number of unique source documents to include.
+ */
+export function ensureDocumentDiversity(
+  results: Array<SearchResult & { finalScore: number }>,
+  topN: number = 5,
+  minDocs: number = 3
+): Array<SearchResult & { finalScore: number }> {
+  if (results.length <= topN) return results;
+
+  // Collect unique documents from the full candidate set
+  const uniqueDocs = new Set(results.map((r) => r.source_url));
+  if (uniqueDocs.size <= 1) {
+    // Only one document in the entire result set — can't diversify
+    return results.slice(0, topN);
+  }
+
+  const selected: Array<SearchResult & { finalScore: number }> = [];
+  const selectedUrls = new Map<string, number>(); // url → count
+  const used = new Set<number>();
+
+  // Pass 1: Greedily pick the best result per unique document
+  // until we have minDocs unique docs or run out of candidates
+  for (const result of results) {
+    if (selected.length >= minDocs) break;
+    if (!selectedUrls.has(result.source_url)) {
+      selected.push(result);
+      selectedUrls.set(result.source_url, 1);
+      used.add(results.indexOf(result));
+    }
+  }
+
+  // Pass 2: Fill remaining slots with the highest-scoring unused results
+  for (const [idx, result] of results.entries()) {
+    if (selected.length >= topN) break;
+    if (!used.has(idx)) {
+      selected.push(result);
+      used.add(idx);
+    }
+  }
+
+  // Re-sort by finalScore DESC to maintain relevance ordering
+  selected.sort((a, b) => b.finalScore - a.finalScore);
+
+  return selected;
+}
+
 // ─── Negative Rejection ──────────────────────────────────────────────────
 
 /**
  * Minimum cosine similarity threshold for considering a result relevant.
  * If no result exceeds this threshold, the system returns "Not in your history."
  *
- * Set conservatively low (0.25) to avoid false negatives on small indices
- * where the embedding space is sparse. The LLM's grounding rules provide
- * the second safety net against hallucination.
+ * Set at 0.25 — high enough to reject adjacent-topic false positives
+ * (e.g., asking about "Vue" when only "React" is indexed) but low
+ * enough to avoid false negatives on legitimate but loosely worded queries.
  */
-const RELEVANCE_THRESHOLD = 0.18;
+const RELEVANCE_THRESHOLD = 0.25;
+
+/**
+ * Similarity "gap" threshold — if the top result is only marginally
+ * above RELEVANCE_THRESHOLD, it's likely a near-miss rather than
+ * a genuine match. We apply extra scrutiny in this zone.
+ */
+const MARGINAL_ZONE = 0.30;
 
 /**
  * Determine if the search results indicate the query topic is absent
  * from the user's browsing history.
  *
  * Returns true if the system should respond with "Not in your history."
+ *
+ * Two-pass check:
+ * 1. Hard reject: max similarity < RELEVANCE_THRESHOLD
+ * 2. Marginal reject: max similarity is in [THRESHOLD, MARGINAL_ZONE]
+ *    AND fewer than 2 results are above the threshold (weak signal)
  */
 export function shouldRejectAsAbsent(results: SearchResult[]): boolean {
   if (results.length === 0) return true;
 
   const maxSimilarity = Math.max(...results.map((r) => r.similarity));
-  return maxSimilarity < RELEVANCE_THRESHOLD;
+
+  // Hard reject: nothing relevant at all
+  if (maxSimilarity < RELEVANCE_THRESHOLD) return true;
+
+  // Marginal check: if the top result is barely above threshold
+  // and there's only 1 result crossing it, be skeptical
+  if (maxSimilarity < MARGINAL_ZONE) {
+    const aboveThreshold = results.filter(
+      (r) => r.similarity >= RELEVANCE_THRESHOLD
+    ).length;
+    if (aboveThreshold < 2) return true;
+  }
+
+  return false;
 }

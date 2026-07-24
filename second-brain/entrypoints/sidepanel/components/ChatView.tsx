@@ -12,10 +12,44 @@ interface Message {
 }
 
 /**
+ * Render inline markdown formatting: **bold**, *italic*, `code`.
+ * Returns an array of React nodes with proper styling.
+ */
+function renderInline(text: string, keyPrefix: string = ""): React.ReactNode[] {
+  // Pattern matches: **bold**, *italic*, `code`
+  const inlinePattern = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g;
+  const parts = text.split(inlinePattern);
+
+  return parts.map((part, i) => {
+    const key = `${keyPrefix}-${i}`;
+    if (part.startsWith("**") && part.endsWith("**")) {
+      return <strong key={key}>{part.slice(2, -2)}</strong>;
+    }
+    if (part.startsWith("*") && part.endsWith("*") && part.length > 2) {
+      return <em key={key}>{part.slice(1, -1)}</em>;
+    }
+    if (part.startsWith("`") && part.endsWith("`")) {
+      return (
+        <code key={key} style={{
+          background: "rgba(99, 102, 241, 0.15)",
+          padding: "1px 5px",
+          borderRadius: "4px",
+          fontSize: "12px",
+          fontFamily: "'Fira Code', 'Consolas', monospace",
+        }}>
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return <span key={key}>{part}</span>;
+  });
+}
+
+/**
  * Clean the LLM's raw answer for display:
  * 1. Strip the reference list block (e.g. "[1] Title — URL") since
  *    citations are rendered separately in the UI.
- * 2. Render **bold** markdown.
+ * 2. Render markdown: **bold**, *italic*, `code`, lists, paragraphs.
  */
 function formatAnswer(raw: string): React.ReactNode {
   // Strip trailing reference block (lines starting with [1], [2], etc.)
@@ -30,15 +64,57 @@ function formatAnswer(raw: string): React.ReactNode {
   // Remove consecutive blank lines
   cleaned = cleaned.replace(/\n{3,}/g, "\n\n");
 
-  // Split into segments: bold markers and plain text
-  const parts = cleaned.split(/(\*\*[^*]+\*\*)/g);
+  // Split into paragraphs (double newline)
+  const paragraphs = cleaned.split(/\n{2,}/);
+  const elements: React.ReactNode[] = [];
 
-  return parts.map((part, i) => {
-    if (part.startsWith("**") && part.endsWith("**")) {
-      return <strong key={i}>{part.slice(2, -2)}</strong>;
+  paragraphs.forEach((para, pIdx) => {
+    const trimmed = para.trim();
+    if (!trimmed) return;
+
+    // Check if this paragraph is a list (bullet or numbered)
+    const lines = trimmed.split("\n");
+    const isList = lines.every(
+      (line) => /^\s*[-*•]\s+/.test(line) || /^\s*\d+[.)]\s+/.test(line)
+    );
+
+    if (isList) {
+      const isBullet = /^\s*[-*•]\s+/.test(lines[0]);
+      const ListTag = isBullet ? "ul" : "ol";
+      elements.push(
+        <ListTag key={`list-${pIdx}`} style={{
+          margin: "6px 0",
+          paddingLeft: "20px",
+          listStyleType: isBullet ? "disc" : "decimal",
+        }}>
+          {lines.map((line, lIdx) => {
+            const content = line.replace(/^\s*[-*•]\s+/, "").replace(/^\s*\d+[.)]\s+/, "");
+            return (
+              <li key={lIdx} style={{ marginBottom: "2px" }}>
+                {renderInline(content, `${pIdx}-${lIdx}`)}
+              </li>
+            );
+          })}
+        </ListTag>
+      );
+    } else {
+      // Regular paragraph — render inline formatting
+      // Handle single newlines within a paragraph as line breaks
+      const subLines = trimmed.split("\n");
+      elements.push(
+        <p key={`p-${pIdx}`} style={{ margin: "4px 0" }}>
+          {subLines.map((line, lIdx) => (
+            <React.Fragment key={lIdx}>
+              {lIdx > 0 && <br />}
+              {renderInline(line, `${pIdx}-${lIdx}`)}
+            </React.Fragment>
+          ))}
+        </p>
+      );
     }
-    return <span key={i}>{part}</span>;
   });
+
+  return <>{elements}</>;
 }
 
 export function ChatView(): React.JSX.Element {

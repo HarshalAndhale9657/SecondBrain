@@ -35,6 +35,7 @@ export interface GenerationResponse {
     url: string;
     title: string;
   }>;
+  isNegative?: boolean;
 }
 
 const STORAGE_KEY = "llm_config";
@@ -112,7 +113,25 @@ RESPONSE RULES:
 5. NEVER mention "chunks", "context", "Chunk 1", "[READ ON]", "[SOURCE]", or other internal labels. Speak naturally as if you know the information.
 6. For "what did I read/visit?" questions — just list the page titles naturally, e.g. "You recently visited **PageTitle** on site.com."
 7. For "last visited" questions — use the most recent timestamp to identify the page, then answer: "Your most recent page was **Title** (site.com)."
-8. Only cite sources you actually used. Never cite all sources.`;
+8. Only cite sources you actually used. Never cite all sources.
+9. For follow-up questions, use the conversation history to understand what the user is referring to. Don't re-list things you already said.
+10. When the user corrects you or disagrees, acknowledge it naturally and adjust your response.`;
+}
+
+/**
+ * Build a lightweight system prompt for conversational responses
+ * that don't need retrieval context (chitchat, follow-ups).
+ */
+function buildConversationalPrompt(): string {
+  return `You are a concise personal browsing assistant. The user is having a casual conversation with you.
+
+RULES:
+1. Be friendly, natural, and brief (1-2 sentences max).
+2. If the user is responding to a previous message, acknowledge what they said.
+3. If they seem confused, offer to help them search their browsing history.
+4. Never make up information about their browsing history.
+5. You can reference prior conversation context to stay coherent.
+6. Don't be overly enthusiastic or robotic.`;
 }
 
 /**
@@ -396,12 +415,22 @@ export async function generateAnswer(
     }
   });
 
+  // If the LLM indicates the answer is missing, force a clean negative state
+  if (rawAnswer.includes("Not in your history")) {
+    return {
+      answer: "Not in your history.",
+      citations: [],
+      isNegative: true,
+    };
+  }
+
   // Extract only the citations the LLM actually referenced
   const citations = extractCitedReferences(rawAnswer, request.contextChunks);
 
   return {
     answer: rawAnswer,
     citations,
+    isNegative: false,
   };
 }
 
@@ -410,4 +439,206 @@ export async function generateAnswer(
  */
 export function getDefaultConfig(provider: LLMProvider): Partial<LLMConfig> {
   return DEFAULT_CONFIGS[provider];
+}
+
+// ─── Conversational Response (no retrieval) ──────────────────────────────
+
+/**
+ * Generate a conversational response without retrieval context.
+ * Used for CHITCHAT and FOLLOWUP intents where we don't need to search
+ * the vector database.
+ *
+ * @param query - The user's message.
+ * @param conversationHistory - Previous messages in the conversation.
+ * @param cachedContext - Previously retrieved chunks (for follow-ups).
+ */
+export async function generateConversationalResponse(
+  query: string,
+  conversationHistory: Array<{ role: string; content: string }>,
+  cachedContext?: Array<{
+    text: string;
+    sourceUrl: string;
+    documentTitle: string;
+    capturedAt: string;
+  }>
+): Promise<GenerationResponse> {
+  const config = await loadLLMConfig();
+
+  if (!config.apiKey && config.provider !== "ollama") {
+    throw new Error(
+      `No API key configured for ${config.provider}. Set it in the extension settings.`
+    );
+  }
+
+  // Build a lightweight request — include cached context only if available
+  let userContent = query;
+  if (cachedContext && cachedContext.length > 0) {
+    userContent = `Previous context from browsing history:\n\n${formatContext(cachedContext)}\n\n---\n\nUser says: ${query}`;
+  }
+
+  const systemPrompt = cachedContext && cachedContext.length > 0
+    ? buildSystemPrompt()  // Use grounded prompt when we have context
+    : buildConversationalPrompt();
+
+  const messages = [
+    { role: "system", content: systemPrompt },
+    ...conversationHistory.slice(-6),
+    { role: "user", content: userContent },
+  ];
+
+  const request: GenerationRequest = {
+    query,
+    contextChunks: cachedContext || [],
+    conversationHistory,
+  };
+
+  const rawAnswer = await withRetry(async () => {
+    switch (config.provider) {
+      case "groq":
+        return generateGroq(config, { ...request, contextChunks: cachedContext || [] });
+      case "gemini":
+        return generateGemini(config, { ...request, contextChunks: cachedContext || [] });
+      case "ollama":
+        return generateOllama(config, { ...request, contextChunks: cachedContext || [] });
+      default:
+        throw new Error(`Unknown LLM provider: ${config.provider}`);
+    }
+  });
+
+  const citations = cachedContext && cachedContext.length > 0
+    ? extractCitedReferences(rawAnswer, cachedContext)
+    : [];
+
+  return {
+    answer: rawAnswer,
+    citations,
+    isNegative: false,
+  };
+}
+
+// ─── Query Rewriting ─────────────────────────────────────────────────────
+
+const REWRITE_SYSTEM_PROMPT = `You are a query rewriting assistant. Given a conversation history and a follow-up message, rewrite the follow-up into a single standalone search query.
+
+RULES:
+1. Output ONLY the rewritten query — no explanation, no quotes, no prefix.
+2. The rewritten query must be self-contained and make sense without the conversation.
+3. Keep it concise (under 20 words).
+4. Preserve the user's original intent.`;
+
+/**
+ * Use the LLM to rewrite a short follow-up query into a standalone
+ * search query using conversation history for context.
+ *
+ * Example:
+ *   History: "What articles did I read about React?" → "You read 3 articles about React hooks..."
+ *   Follow-up: "what about Vue?"
+ *   Rewritten: "articles I read about Vue.js"
+ */
+export async function rewriteQueryWithLLM(
+  query: string,
+  conversationHistory: Array<{ role: string; content: string }>
+): Promise<string> {
+  const config = await loadLLMConfig();
+
+  if (!config.apiKey && config.provider !== "ollama") {
+    // Fall back to simple concatenation if no API key
+    const lastUserMsg = [...conversationHistory].reverse().find((m) => m.role === "user");
+    return lastUserMsg ? `${lastUserMsg.content} ${query}` : query;
+  }
+
+  // Build a compact conversation summary for the rewriter
+  const recentHistory = conversationHistory.slice(-4);
+  const historyText = recentHistory
+    .map((m) => `${m.role === "user" ? "User" : "Assistant"}: ${m.content.slice(0, 200)}`)
+    .join("\n");
+
+  const rewriteRequest: GenerationRequest = {
+    query: `Conversation so far:\n${historyText}\n\nFollow-up message: ${query}\n\nRewrite as standalone query:`,
+    contextChunks: [],
+    conversationHistory: [],
+  };
+
+  try {
+    const rewritten = await withRetry(async () => {
+      // Use a minimal request to keep it fast
+      switch (config.provider) {
+        case "groq": {
+          const response = await fetchWithTimeout(
+            `${config.baseUrl}/chat/completions`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${config.apiKey}`,
+              },
+              body: JSON.stringify({
+                model: config.model,
+                messages: [
+                  { role: "system", content: REWRITE_SYSTEM_PROMPT },
+                  { role: "user", content: rewriteRequest.query },
+                ],
+                temperature: 0.0,
+                max_tokens: 60,
+              }),
+            },
+            10_000 // Short timeout for rewrite
+          );
+          if (!response.ok) throw new Error(`Rewrite failed: ${response.status}`);
+          const data = await response.json();
+          return data.choices[0].message.content.trim();
+        }
+        case "gemini": {
+          const url = `${config.baseUrl}/models/${config.model}:generateContent?key=${config.apiKey}`;
+          const response = await fetchWithTimeout(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: REWRITE_SYSTEM_PROMPT }] },
+              contents: [{ role: "user", parts: [{ text: rewriteRequest.query }] }],
+              generationConfig: { temperature: 0.0, maxOutputTokens: 60 },
+            }),
+          }, 10_000);
+          if (!response.ok) throw new Error(`Rewrite failed: ${response.status}`);
+          const data = await response.json();
+          return data.candidates[0].content.parts[0].text.trim();
+        }
+        case "ollama": {
+          const response = await fetchWithTimeout(
+            `${config.baseUrl}/api/chat`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                model: config.model,
+                messages: [
+                  { role: "system", content: REWRITE_SYSTEM_PROMPT },
+                  { role: "user", content: rewriteRequest.query },
+                ],
+                stream: false,
+                options: { temperature: 0.0 },
+              }),
+            },
+            15_000
+          );
+          if (!response.ok) throw new Error(`Rewrite failed: ${response.status}`);
+          const data = await response.json();
+          return data.message.content.trim();
+        }
+        default:
+          return query;
+      }
+    }, 1); // Only 1 retry for rewrite
+
+    // Sanity check: if the LLM returned something too long or empty, fall back
+    if (!rewritten || rewritten.length > 200 || rewritten.length < 3) {
+      return query;
+    }
+
+    console.debug(`[SecondBrain] Query rewritten: "${query}" → "${rewritten}"`);
+    return rewritten;
+  } catch (err) {
+    console.warn("[SecondBrain] Query rewrite failed, using original:", err);
+    return query;
+  }
 }

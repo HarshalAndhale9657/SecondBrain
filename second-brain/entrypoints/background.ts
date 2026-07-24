@@ -30,16 +30,21 @@ import {
   deleteDocument,
   wipeDatabase,
   vectorSearch,
+  vectorSearchASC,
   flagNearDuplicate,
   flushDatabase,
 } from "@/lib/storage/pglite-db";
 import { isUrlBlocked, togglePause, isPaused, loadBlocklistConfig, blockDomain, unblockDomain } from "@/lib/privacy/blocklist";
-import { generateAnswer, loadLLMConfig, saveLLMConfig } from "@/lib/generation/llm-client";
+import { generateAnswer, generateConversationalResponse, rewriteQueryWithLLM, loadLLMConfig, saveLLMConfig } from "@/lib/generation/llm-client";
 import {
   applyTemporalDecay,
   parseTimeScope,
+  parseComparativeTimeScope,
+  wantsEarliestFirst,
+  ensureDocumentDiversity,
   shouldRejectAsAbsent,
 } from "@/lib/retrieval/search";
+import { classifyIntent, Intent } from "@/lib/retrieval/intent-classifier";
 import { cleanUrl } from "@/lib/capture/url-cleaner";
 import type { ExtensionMessage } from "@/lib/messages";
 
@@ -270,16 +275,276 @@ export default defineBackground(() => {
 
   // ─── Query Pipeline ────────────────────────────────────────────────
 
-  /** Common greetings that should get a friendly response, not a search. */
-  const GREETINGS = new Set([
-    "hey", "hi", "hello", "hola", "yo", "sup", "hii",
-    "good morning", "good evening", "good afternoon",
-    "what's up", "whats up", "howdy",
-  ]);
+  /**
+   * Cached retrieval context from the last successful search.
+   * Used to provide context for follow-up queries without re-running
+   * the expensive vector search pipeline.
+   */
+  let lastRetrievalContext: Array<{
+    text: string;
+    sourceUrl: string;
+    documentTitle: string;
+    capturedAt: string;
+  }> = [];
 
-  function isGreeting(query: string): boolean {
-    const cleaned = query.toLowerCase().replace(/[^a-z\s]/g, "").trim();
-    return GREETINGS.has(cleaned) || cleaned.length <= 3;
+  /**
+   * Get the active tab's URL and title. Optionally checks if the page
+   * is already in the index to provide richer context.
+   */
+  async function getActiveTabContext(): Promise<{
+    url: string;
+    title: string;
+    textContent?: string;
+  } | null> {
+    try {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (!tab || !tab.url || !tab.title) return null;
+
+      // Check if this URL is already indexed
+      const docs = await getAllDocuments();
+      const cleanedUrl = cleanUrl(tab.url);
+      const indexedDoc = docs.find((doc) => cleanUrl(doc.url) === cleanedUrl);
+
+      return {
+        url: tab.url,
+        title: tab.title,
+        textContent: indexedDoc?.text_content,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Handle an active tab query — the user is asking about their current page
+   * or what they're currently doing. Combines the active tab's info with
+   * a few recent pages for broader context.
+   */
+  async function handleActiveTabQuery(
+    query: string,
+    requestId: string,
+    conversationHistory: Array<{ role: string; content: string }>
+  ): Promise<void> {
+    const tabContext = await getActiveTabContext();
+
+    if (!tabContext) {
+      chrome.runtime.sendMessage({
+        type: "QUERY_RESPONSE",
+        payload: {
+          requestId,
+          answer: "I can't access your current tab. Make sure you have a page open.",
+          citations: [],
+          retrievedChunks: [],
+          isNegative: true,
+        },
+      });
+      return;
+    }
+
+    // Build context from the active tab
+    const contextChunks: Array<{
+      text: string;
+      sourceUrl: string;
+      documentTitle: string;
+      capturedAt: string;
+    }> = [];
+
+    if (tabContext.textContent) {
+      // Page is indexed — use full content (truncated for LLM)
+      const truncatedText = tabContext.textContent.slice(0, 4000);
+      contextChunks.push({
+        text: `[CURRENTLY VIEWING]\n${truncatedText}`,
+        sourceUrl: tabContext.url,
+        documentTitle: tabContext.title,
+        capturedAt: new Date().toISOString(),
+      });
+    } else {
+      // Page is not indexed — use just the title/URL as lightweight context
+      contextChunks.push({
+        text: `[CURRENTLY VIEWING]\nPage title: ${tabContext.title}\nURL: ${tabContext.url}`,
+        sourceUrl: tabContext.url,
+        documentTitle: tabContext.title,
+        capturedAt: new Date().toISOString(),
+      });
+    }
+
+    // Also include a few recent documents for "what am I doing" context
+    try {
+      const docs = await getAllDocuments();
+      const recentDocs = docs
+        .filter((doc) => cleanUrl(doc.url) !== cleanUrl(tabContext.url)) // Exclude current tab
+        .slice(0, 3);
+
+      for (const doc of recentDocs) {
+        contextChunks.push({
+          text: `[RECENTLY VISITED]\nPage title: ${doc.title}\nURL: ${doc.url}\nLast visited: ${new Date(doc.last_visited).toLocaleString()}`,
+          sourceUrl: doc.url,
+          documentTitle: doc.title,
+          capturedAt: doc.last_visited,
+        });
+      }
+    } catch {
+      // Non-critical — proceed with just the active tab context
+    }
+
+    // Cache the context for follow-ups
+    lastRetrievalContext = contextChunks;
+
+    try {
+      const response = await generateAnswer({
+        query,
+        contextChunks,
+        conversationHistory,
+      });
+
+      chrome.runtime.sendMessage({
+        type: "QUERY_RESPONSE",
+        payload: {
+          requestId,
+          answer: response.answer,
+          citations: response.citations,
+          retrievedChunks: contextChunks.map((c) => ({
+            text: c.text.slice(0, 200),
+            sourceUrl: c.sourceUrl,
+            similarity: 1.0,
+          })),
+          isNegative: false,
+        },
+      });
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : "Unknown error";
+      chrome.runtime.sendMessage({
+        type: "QUERY_RESPONSE",
+        payload: {
+          requestId,
+          answer: "",
+          citations: [],
+          retrievedChunks: [],
+          isNegative: false,
+          error: errorMessage,
+        },
+      });
+    }
+  }
+
+  /**
+   * Handle a chitchat or follow-up query — the user is responding
+   * conversationally, not asking a new search question.
+   */
+  async function handleConversationalQuery(
+    query: string,
+    requestId: string,
+    conversationHistory: Array<{ role: string; content: string }>,
+    useCachedContext: boolean
+  ): Promise<void> {
+    try {
+      const cachedContext = useCachedContext ? lastRetrievalContext : undefined;
+
+      const response = await generateConversationalResponse(
+        query,
+        conversationHistory,
+        cachedContext
+      );
+
+      chrome.runtime.sendMessage({
+        type: "QUERY_RESPONSE",
+        payload: {
+          requestId,
+          answer: response.answer,
+          citations: response.citations,
+          retrievedChunks: [],
+          isNegative: false,
+        },
+      });
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : "Unknown error";
+      chrome.runtime.sendMessage({
+        type: "QUERY_RESPONSE",
+        payload: {
+          requestId,
+          answer: "",
+          citations: [],
+          retrievedChunks: [],
+          isNegative: false,
+          error: errorMessage,
+        },
+      });
+    }
+  }
+
+  /**
+   * Handle a recency query — the user is asking about their most
+   * recently visited pages. Uses database ordering (last_visited DESC)
+   * instead of vector similarity search.
+   */
+  async function handleRecencyQuery(
+    query: string,
+    requestId: string,
+    conversationHistory: Array<{ role: string; content: string }>
+  ): Promise<void> {
+    try {
+      const docs = await getAllDocuments(); // Already sorted by last_visited DESC
+      const recentDocs = docs.slice(0, 5); // Top 5 most recent
+
+      if (recentDocs.length === 0) {
+        chrome.runtime.sendMessage({
+          type: "QUERY_RESPONSE",
+          payload: {
+            requestId,
+            answer: "Your index is empty. Browse some pages first.",
+            citations: [],
+            retrievedChunks: [],
+            isNegative: true,
+          },
+        });
+        return;
+      }
+
+      // Build context from the most recent documents
+      const contextChunks = recentDocs.map((doc) => ({
+        text: `Page title: ${doc.title}\nURL: ${doc.url}\nLast visited: ${new Date(doc.last_visited).toLocaleString()}\nExcerpt: ${doc.excerpt || doc.text_content.slice(0, 300)}`,
+        sourceUrl: doc.url,
+        documentTitle: doc.title,
+        capturedAt: doc.last_visited,
+      }));
+
+      // Cache for follow-ups
+      lastRetrievalContext = contextChunks;
+
+      const response = await generateAnswer({
+        query,
+        contextChunks,
+        conversationHistory,
+      });
+
+      chrome.runtime.sendMessage({
+        type: "QUERY_RESPONSE",
+        payload: {
+          requestId,
+          answer: response.answer,
+          citations: response.citations,
+          retrievedChunks: contextChunks.map((c) => ({
+            text: c.text.slice(0, 200),
+            sourceUrl: c.sourceUrl,
+            similarity: 1.0,
+          })),
+          isNegative: response.isNegative ?? false,
+        },
+      });
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : "Unknown error";
+      chrome.runtime.sendMessage({
+        type: "QUERY_RESPONSE",
+        payload: {
+          requestId,
+          answer: "",
+          citations: [],
+          retrievedChunks: [],
+          isNegative: false,
+          error: errorMessage,
+        },
+      });
+    }
   }
 
   async function handleQuery(
@@ -304,8 +569,16 @@ export default defineBackground(() => {
         return;
       }
 
-      // Handle greetings — respond friendly, don't search
-      if (isGreeting(query)) {
+      // ── Intent Classification ─────────────────────────────────────
+      const hasHistory = !!conversationHistory && conversationHistory.length > 0;
+      const hasCachedContext = lastRetrievalContext.length > 0;
+      const intent = classifyIntent(query, hasHistory, hasCachedContext);
+
+      console.debug(`[SecondBrain] Intent: ${intent} for query: "${query}"`);
+
+      // ── Route by intent ───────────────────────────────────────────
+
+      if (intent === Intent.GREETING) {
         chrome.runtime.sendMessage({
           type: "QUERY_RESPONSE",
           payload: {
@@ -319,40 +592,149 @@ export default defineBackground(() => {
         return;
       }
 
-      // For follow-up queries, expand short queries using conversation context
-      let effectiveQuery = query;
-      if (conversationHistory && conversationHistory.length > 0 && query.split(/\s+/).length <= 5) {
-        // Short query with history — likely a follow-up
-        const lastUserMsg = [...conversationHistory].reverse().find((m) => m.role === "user");
-        if (lastUserMsg) {
-          effectiveQuery = `${lastUserMsg.content} — ${query}`;
-        }
+      if (intent === Intent.ACTIVE_TAB) {
+        await handleActiveTabQuery(query, requestId, conversationHistory || []);
+        return;
       }
 
-      // Parse time scope from query
+      if (intent === Intent.CHITCHAT) {
+        await handleConversationalQuery(query, requestId, conversationHistory || [], false);
+        return;
+      }
+
+      if (intent === Intent.FOLLOWUP) {
+        // Follow-ups use cached retrieval context from the previous search
+        await handleConversationalQuery(query, requestId, conversationHistory || [], true);
+        return;
+      }
+
+      if (intent === Intent.RECENCY) {
+        // Recency queries: bypass vector search entirely.
+        // Instead, get the most recent documents by last_visited timestamp.
+        await handleRecencyQuery(query, requestId, conversationHistory || []);
+        return;
+      }
+
+      // ── SEARCH intent — full RAG pipeline ─────────────────────────
+
+      // For follow-up-like search queries (short + history), use LLM rewriting
+      let effectiveQuery = query;
+      if (hasHistory && query.split(/\s+/).length <= 5) {
+        effectiveQuery = await rewriteQueryWithLLM(query, conversationHistory!);
+      }
+
+      // ── Check for comparative time queries ("last week vs this week") ──
+      const comparativeScope = parseComparativeTimeScope(effectiveQuery);
+      if (comparativeScope) {
+        // Run two separate time-scoped searches and merge
+        const queryEmbeddings = await requestEmbeddings([effectiveQuery]);
+        const queryEmbedding = new Float32Array(queryEmbeddings[0]);
+
+        const resultsA = await vectorSearch(
+          queryEmbedding, 10,
+          comparativeScope.rangeA.from, comparativeScope.rangeA.to
+        );
+        const resultsB = await vectorSearch(
+          queryEmbedding, 10,
+          comparativeScope.rangeB.from, comparativeScope.rangeB.to
+        );
+
+        // Label the context chunks so the LLM knows which time period each belongs to
+        const contextChunks = [
+          ...resultsA.slice(0, 5).map((r) => ({
+            text: `[TIME PERIOD: ${comparativeScope.labelA.toUpperCase()}]\n${r.chunk_text}`,
+            sourceUrl: r.source_url,
+            documentTitle: r.document_title,
+            capturedAt: r.captured_at,
+          })),
+          ...resultsB.slice(0, 5).map((r) => ({
+            text: `[TIME PERIOD: ${comparativeScope.labelB.toUpperCase()}]\n${r.chunk_text}`,
+            sourceUrl: r.source_url,
+            documentTitle: r.document_title,
+            capturedAt: r.captured_at,
+          })),
+        ];
+
+        if (contextChunks.length === 0) {
+          chrome.runtime.sendMessage({
+            type: "QUERY_RESPONSE",
+            payload: {
+              requestId,
+              answer: "Not in your history.",
+              citations: [],
+              retrievedChunks: [],
+              isNegative: true,
+            },
+          });
+          return;
+        }
+
+        lastRetrievalContext = contextChunks;
+
+        const response = await generateAnswer({
+          query,
+          contextChunks,
+          conversationHistory,
+        });
+
+        chrome.runtime.sendMessage({
+          type: "QUERY_RESPONSE",
+          payload: {
+            requestId,
+            answer: response.answer,
+            citations: response.citations,
+            retrievedChunks: contextChunks.map((c) => ({
+              text: c.text.slice(0, 200),
+              sourceUrl: c.sourceUrl,
+              similarity: 1.0,
+            })),
+            isNegative: response.isNegative ?? false,
+          },
+        });
+        return;
+      }
+
+      // ── Check for "first/earliest" queries ────────────────────────
+      const isEarliestFirst = wantsEarliestFirst(effectiveQuery);
+
+      // Parse single time scope from query
       const timeScope = parseTimeScope(effectiveQuery);
 
-      // Embed the effective query (expanded for follow-ups)
+      // Embed the effective query
       const queryEmbeddings = await requestEmbeddings([effectiveQuery]);
       const queryEmbedding = new Float32Array(queryEmbeddings[0]);
 
-      // Vector search with optional date filtering
-      const results = await vectorSearch(
-        queryEmbedding,
-        20,
-        timeScope?.from,
-        timeScope?.to
-      );
+      // Choose search strategy: ASC for "first article", DESC for normal
+      let results;
+      if (isEarliestFirst) {
+        results = await vectorSearchASC(
+          queryEmbedding,
+          20,
+          0.25,
+          timeScope?.from,
+          timeScope?.to
+        );
+      } else {
+        results = await vectorSearch(
+          queryEmbedding,
+          20,
+          timeScope?.from,
+          timeScope?.to
+        );
+      }
 
       // Check for negative case — but with keyword fallback
       let isNegative = shouldRejectAsAbsent(results);
-      let effectiveResults = results;
 
       // Keyword fallback: if vector search rejects the query,
       // check if the query contains a site/brand name that matches
       // any indexed document's title or URL. This handles meta-queries
       // like "what i did on LeetCode" where the semantic intent doesn't
       // match the actual page content embeddings.
+      //
+      // TIGHTENED: Require 2+ matching words OR a single word that's 5+
+      // chars to prevent false rescues on adjacent-topic negatives
+      // (e.g., "React" matching when asking about "React Native").
       if (isNegative) {
         const queryLower = query.toLowerCase();
         const docs = await getAllDocuments();
@@ -367,19 +749,20 @@ export default defineBackground(() => {
         const matchedDocs = docs.filter((doc) => {
           const titleLower = doc.title.toLowerCase();
           const urlLower = doc.url.toLowerCase();
-          return queryWords.some(
+          // Count how many query words match this document
+          const matchCount = queryWords.filter(
             (word) => titleLower.includes(word) || urlLower.includes(word)
-          );
+          ).length;
+          // Require 2+ word matches, OR 1 match if the word is 5+ chars
+          // (a long word is more likely to be a specific proper noun)
+          return matchCount >= 2 || (matchCount === 1 && queryWords.some(
+            (w) => w.length >= 5 && (titleLower.includes(w) || urlLower.includes(w))
+          ));
         });
 
         if (matchedDocs.length > 0) {
           isNegative = false;
-
-          // Build synthetic results from the matched documents' chunks
-          // by re-running vector search without the rejection threshold
-          if (results.length > 0) {
-            effectiveResults = results;
-          }
+          // Use the existing vector search results
         }
       }
 
@@ -401,8 +784,9 @@ export default defineBackground(() => {
       const decayedResults = applyTemporalDecay(results);
       decayedResults.sort((a, b) => b.finalScore - a.finalScore);
 
-      // Take top 5 for LLM context
-      const topResults = decayedResults.slice(0, 5);
+      // Apply document diversity — ensure at least 3 unique sources in top 5
+      // This is critical for multi-hop queries that need cross-document synthesis
+      const topResults = ensureDocumentDiversity(decayedResults, 5, 3);
 
       // Generate answer
       const contextChunks = topResults.map((r) => ({
@@ -412,9 +796,13 @@ export default defineBackground(() => {
         capturedAt: r.captured_at,
       }));
 
+      // Cache retrieval context for follow-up queries
+      lastRetrievalContext = contextChunks;
+
       const response = await generateAnswer({
         query,
         contextChunks,
+        conversationHistory,
       });
 
       chrome.runtime.sendMessage({
@@ -428,7 +816,7 @@ export default defineBackground(() => {
             sourceUrl: r.source_url,
             similarity: r.similarity,
           })),
-          isNegative: false,
+          isNegative: response.isNegative ?? false,
         },
       });
     } catch (err) {
@@ -572,7 +960,7 @@ export default defineBackground(() => {
         }
 
         case "QUERY":
-          handleQuery(message.payload.query, message.payload.requestId);
+          handleQuery(message.payload.query, message.payload.requestId, message.payload.conversationHistory);
           return false; // Response sent via separate message
 
         case "GET_DOCUMENTS":

@@ -52,6 +52,19 @@ export interface QueryMessage {
   };
 }
 
+// ─── Active Tab Context ──────────────────────────────────────────────────
+
+export interface GetActiveTabContextMessage {
+  type: "GET_ACTIVE_TAB_CONTEXT";
+}
+
+export interface ActiveTabContextResponse {
+  url: string;
+  title: string;
+  /** Available only if the page is already in the index. */
+  textContent?: string;
+}
+
 export interface QueryResponseMessage {
   type: "QUERY_RESPONSE";
   payload: {
@@ -132,6 +145,13 @@ export interface GetLLMConfigMessage {
   type: "GET_LLM_CONFIG";
 }
 
+export interface RunEvalQueryMessage {
+  type: "RUN_EVAL_QUERY";
+  payload: {
+    query: string;
+  };
+}
+
 // ─── Union Type ──────────────────────────────────────────────────────────
 
 export type ExtensionMessage =
@@ -140,6 +160,7 @@ export type ExtensionMessage =
   | EmbedResponseMessage
   | QueryMessage
   | QueryResponseMessage
+  | RunEvalQueryMessage
   | GetDocumentsMessage
   | GetStatsMessage
   | DeleteDocumentMessage
@@ -150,4 +171,5 @@ export type ExtensionMessage =
   | UpdateBlocklistMessage
   | GetBlocklistMessage
   | SaveLLMConfigMessage
-  | GetLLMConfigMessage;
+  | GetLLMConfigMessage
+  | GetActiveTabContextMessage;

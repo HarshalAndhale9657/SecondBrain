@@ -368,6 +368,68 @@ export async function vectorSearch(
   return result.rows;
 }
 
+/**
+ * Perform vector search, but return results ordered by captured_at ASC.
+ * Used for "first article I read about X" queries where we want the
+ * earliest matching content, not the most similar.
+ *
+ * Filters by a minimum similarity threshold first to ensure relevance,
+ * then orders chronologically (oldest first).
+ */
+export async function vectorSearchASC(
+  queryEmbedding: Float32Array,
+  topK: number = 10,
+  minSimilarity: number = 0.25,
+  dateFrom?: string,
+  dateTo?: string
+): Promise<SearchResult[]> {
+  const database = await getDatabase();
+  const vectorStr = `[${Array.from(queryEmbedding).join(",")}]`;
+
+  let query = `
+    SELECT
+      c.chunk_id,
+      c.doc_id,
+      c.chunk_text,
+      c.source_url,
+      c.document_title,
+      c.captured_at,
+      1 - (c.embedding <=> $1::vector) AS similarity
+    FROM chunks c
+    LEFT JOIN dedup_flags df ON c.doc_id = df.doc_id
+  `;
+
+  const params: (string | number)[] = [vectorStr];
+  const conditions: string[] = [];
+
+  // Exclude collapsed near-duplicates
+  conditions.push("df.doc_id IS NULL");
+
+  // Require minimum similarity to stay relevant
+  conditions.push(`1 - (c.embedding <=> $1::vector) >= ${minSimilarity}`);
+
+  // Date range filtering
+  if (dateFrom) {
+    params.push(dateFrom);
+    conditions.push(`c.captured_at >= $${params.length}::timestamptz`);
+  }
+  if (dateTo) {
+    params.push(dateTo);
+    conditions.push(`c.captured_at <= $${params.length}::timestamptz`);
+  }
+
+  if (conditions.length > 0) {
+    query += " WHERE " + conditions.join(" AND ");
+  }
+
+  // Order by captured_at ASC (oldest first) instead of similarity DESC
+  params.push(topK);
+  query += ` ORDER BY c.captured_at ASC LIMIT $${params.length}`;
+
+  const result = await database.query<SearchResult>(query, params);
+  return result.rows;
+}
+
 // ─── Database Maintenance ────────────────────────────────────────────────
 
 /**
