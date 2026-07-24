@@ -18,3 +18,8 @@ Thumbs.db
 
 # Build artifacts
 *.tsbuildinfo
+
+# Playwright
+.playwright-userdata/
+**/.playwright-userdata/
+playwright/.auth/

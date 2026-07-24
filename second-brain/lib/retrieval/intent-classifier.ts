@@ -47,11 +47,9 @@ const CHITCHAT_EXACT = new Set([
   "bye", "goodbye", "see ya", "later", "gn", "good night",
 ]);
 
-/**
- * Prefixes that indicate the user is responding conversationally,
- * not asking a new search question.
- */
 const CHITCHAT_PREFIXES = [
+  "okay ",
+  "ok ",
   "no i",
   "yes i",
   "i am not",

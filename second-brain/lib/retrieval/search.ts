@@ -124,33 +124,49 @@ export function parseTimeScope(query: string): DateRange | null {
     return { from: start.toISOString(), to: end.toISOString() };
   }
 
-  // "last N days" pattern
-  const lastNDaysMatch = lowerQuery.match(/last\s+(\d+)\s+days?/);
-  if (lastNDaysMatch) {
-    const days = parseInt(lastNDaysMatch[1], 10);
+  // Helper to convert word numbers like "ten" to digits
+  const textToNum = (text: string): number => {
+    const wordMap: Record<string, number> = {
+      'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 
+      'six': 6, 'seven': 7, 'eight': 8, 'nine': 9, 'ten': 10
+    };
+    return wordMap[text] !== undefined ? wordMap[text] : parseInt(text, 10);
+  };
+
+  // "last N days/hours/minutes" pattern
+  const lastNMatch = lowerQuery.match(/last\s+(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+(days?|hours?|min(?:ute|ite)?s?)/);
+  if (lastNMatch) {
+    const num = textToNum(lastNMatch[1]);
+    const unit = lastNMatch[2];
     const start = new Date(now);
-    start.setDate(start.getDate() - days);
-    start.setHours(0, 0, 0, 0);
+    if (unit.startsWith('day')) {
+      start.setDate(start.getDate() - num);
+      start.setHours(0, 0, 0, 0);
+    } else if (unit.startsWith('hour')) {
+      start.setHours(start.getHours() - num);
+    } else if (unit.startsWith('min')) {
+      start.setMinutes(start.getMinutes() - num);
+    }
     return { from: start.toISOString(), to: now.toISOString() };
   }
 
-  // "N weeks ago" pattern
-  const weeksAgoMatch = lowerQuery.match(/(\d+)\s+weeks?\s+ago/);
-  if (weeksAgoMatch) {
-    const weeksAgo = parseInt(weeksAgoMatch[1], 10);
+  // "N weeks/days/hours/minutes ago" pattern
+  const agoMatch = lowerQuery.match(/(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+(weeks?|days?|hours?|min(?:ute|ite)?s?)\s+ago/);
+  if (agoMatch) {
+    const num = textToNum(agoMatch[1]);
+    const unit = agoMatch[2];
     const start = new Date(now);
-    start.setDate(start.getDate() - weeksAgo * 7);
-    start.setHours(0, 0, 0, 0);
-    return { from: start.toISOString(), to: now.toISOString() };
-  }
-
-  // "N days ago" pattern
-  const daysAgoMatch = lowerQuery.match(/(\d+)\s+days?\s+ago/);
-  if (daysAgoMatch) {
-    const daysAgo = parseInt(daysAgoMatch[1], 10);
-    const start = new Date(now);
-    start.setDate(start.getDate() - daysAgo);
-    start.setHours(0, 0, 0, 0);
+    if (unit.startsWith('week')) {
+      start.setDate(start.getDate() - num * 7);
+      start.setHours(0, 0, 0, 0);
+    } else if (unit.startsWith('day')) {
+      start.setDate(start.getDate() - num);
+      start.setHours(0, 0, 0, 0);
+    } else if (unit.startsWith('hour')) {
+      start.setHours(start.getHours() - num);
+    } else if (unit.startsWith('min')) {
+      start.setMinutes(start.getMinutes() - num);
+    }
     return { from: start.toISOString(), to: now.toISOString() };
   }
 
@@ -176,27 +192,26 @@ export function parseComparativeTimeScope(
 ): ComparativeTimeScope | null {
   const lowerQuery = query.toLowerCase();
 
-  // Patterns: "X vs Y", "X versus Y", "X compared to Y", "X and Y"
-  const comparativePattern =
-    /(?:last\s+week|this\s+week|yesterday|today|last\s+month|this\s+month)\s+(?:vs\.?|versus|compared\s+to|and|or)\s+(?:last\s+week|this\s+week|yesterday|today|last\s+month|this\s+month)/i;
+  // Find the comparator
+  const splitMatch = lowerQuery.match(/\s+(vs\.?|versus|compared\s+to|and|or)\s+/i);
+  if (!splitMatch) return null;
 
-  if (!comparativePattern.test(lowerQuery)) return null;
+  // Split into two halves
+  const parts = lowerQuery.split(splitMatch[0]);
+  if (parts.length !== 2) return null;
 
-  // Extract the two time references
-  const timeRefs = lowerQuery.match(
-    /(last\s+week|this\s+week|yesterday|today|last\s+month|this\s+month)/gi
-  );
+  const partA = parts[0].trim();
+  const partB = parts[1].trim();
 
-  if (!timeRefs || timeRefs.length < 2) return null;
+  const rangeA = parseTimeScope(partA);
+  const rangeB = parseTimeScope(partB);
 
-  const labelA = timeRefs[0].toLowerCase().trim();
-  const labelB = timeRefs[1].toLowerCase().trim();
-
-  // Build a dummy query for each to reuse parseTimeScope
-  const rangeA = parseTimeScope(`something ${labelA}`);
-  const rangeB = parseTimeScope(`something ${labelB}`);
-
+  // Both halves must contain a valid time scope
   if (!rangeA || !rangeB) return null;
+
+  // Provide a label for the LLM to differentiate
+  const labelA = partA.length > 30 ? "Period A" : partA;
+  const labelB = partB.length > 30 ? "Period B" : partB;
 
   return { rangeA, rangeB, labelA, labelB };
 }

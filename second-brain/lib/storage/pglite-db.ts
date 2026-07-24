@@ -313,6 +313,7 @@ export interface SearchResult {
   document_title: string;
   captured_at: string;
   similarity: number;
+  embedding_str?: string;
 }
 
 /**
@@ -336,7 +337,8 @@ export async function vectorSearch(
       c.source_url,
       c.document_title,
       c.captured_at,
-      1 - (c.embedding <=> $1::vector) AS similarity
+      1 - (c.embedding <=> $1::vector) AS similarity,
+      c.embedding::text AS embedding_str
     FROM chunks c
     LEFT JOIN dedup_flags df ON c.doc_id = df.doc_id
   `;
@@ -394,7 +396,8 @@ export async function vectorSearchASC(
       c.source_url,
       c.document_title,
       c.captured_at,
-      1 - (c.embedding <=> $1::vector) AS similarity
+      1 - (c.embedding <=> $1::vector) AS similarity,
+      c.embedding::text AS embedding_str
     FROM chunks c
     LEFT JOIN dedup_flags df ON c.doc_id = df.doc_id
   `;

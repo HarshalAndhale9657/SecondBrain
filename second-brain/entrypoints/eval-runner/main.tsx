@@ -29,10 +29,21 @@ function EvalRunner() {
       setProgress(i + 1);
       
       try {
-        // We will send a message to background to handle this query silently
-        const res = await chrome.runtime.sendMessage({
-          type: "RUN_EVAL_QUERY",
-          payload: { query: q.question }
+        const reqId = crypto.randomUUID();
+
+        const res: any = await new Promise((resolve) => {
+          const handler = (msg: any) => {
+            if (msg.type === "QUERY_RESPONSE" && msg.payload.requestId === reqId) {
+              chrome.runtime.onMessage.removeListener(handler);
+              resolve(msg.payload);
+            }
+          };
+          chrome.runtime.onMessage.addListener(handler);
+
+          chrome.runtime.sendMessage({
+            type: "QUERY",
+            payload: { requestId: reqId, query: q.question, conversationHistory: [] }
+          });
         });
 
         logs.push({
@@ -40,13 +51,28 @@ function EvalRunner() {
           question: q.question,
           topology: q.topology,
           expected: q.ground_truth_answer,
-          actual_answer: res.answer,
-          retrieved_chunks: res.retrievedChunks,
-          is_negative_case: res.isNegative,
+          actual_answer: res.error ? `ERROR: ${res.error}` : res.answer,
+          retrieved_chunks: res.retrievedChunks || [],
+          is_negative_case: res.isNegative || false,
           score: "PENDING_MANUAL_REVIEW"
         });
+
+        // 3-second delay to prevent hitting LLM / Embedding rate limits
+        if (i < questions.length - 1) {
+          await new Promise(r => setTimeout(r, 3000));
+        }
+
       } catch (err: any) {
-        logs.push({ question_id: q.id, error: err.message });
+        logs.push({
+          question_id: q.id,
+          question: q.question,
+          topology: q.topology,
+          expected: q.ground_truth_answer,
+          actual_answer: `CRASH: ${err.message}`,
+          retrieved_chunks: [],
+          is_negative_case: false,
+          score: "PENDING_MANUAL_REVIEW"
+        });
       }
     }
 

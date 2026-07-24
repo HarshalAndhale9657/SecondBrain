@@ -35,7 +35,7 @@ import {
   flushDatabase,
 } from "@/lib/storage/pglite-db";
 import { isUrlBlocked, togglePause, isPaused, loadBlocklistConfig, blockDomain, unblockDomain } from "@/lib/privacy/blocklist";
-import { generateAnswer, generateConversationalResponse, rewriteQueryWithLLM, loadLLMConfig, saveLLMConfig } from "@/lib/generation/llm-client";
+import { generateAnswer, generateConversationalResponse, rewriteQueryWithLLM, loadLLMConfig, saveLLMConfig, analyzeQueryIntent } from "@/lib/generation/llm-client";
 import {
   applyTemporalDecay,
   parseTimeScope,
@@ -43,6 +43,7 @@ import {
   wantsEarliestFirst,
   ensureDocumentDiversity,
   shouldRejectAsAbsent,
+  applyMMR,
 } from "@/lib/retrieval/search";
 import { classifyIntent, Intent } from "@/lib/retrieval/intent-classifier";
 import { cleanUrl } from "@/lib/capture/url-cleaner";
@@ -79,7 +80,7 @@ export default defineBackground(() => {
 
     try {
       await chrome.offscreen.createDocument({
-        url: "offscreen.html",
+        url: chrome.runtime.getURL("/offscreen.html"),
         reasons: [chrome.offscreen.Reason.WORKERS],
         justification: "Run Transformers.js embedding model via WASM",
       });
@@ -617,14 +618,15 @@ export default defineBackground(() => {
 
       // ── SEARCH intent — full RAG pipeline ─────────────────────────
 
-      // For follow-up-like search queries (short + history), use LLM rewriting
-      let effectiveQuery = query;
-      if (hasHistory && query.split(/\s+/).length <= 5) {
-        effectiveQuery = await rewriteQueryWithLLM(query, conversationHistory!);
-      }
+      // 1. Semantic Intent Routing via 70B LLM (JSON Mode)
+      // This completely replaces rewriteQueryWithLLM and regex time parsing
+      const parsedIntent = await analyzeQueryIntent(query);
+      
+      const effectiveQuery = parsedIntent.optimizedSearchQuery || query;
+      const comparativeScope = parsedIntent.comparativeScope;
+      const timeScope = parsedIntent.timeScope;
 
       // ── Check for comparative time queries ("last week vs this week") ──
-      const comparativeScope = parseComparativeTimeScope(effectiveQuery);
       if (comparativeScope) {
         // Run two separate time-scoped searches and merge
         const queryEmbeddings = await requestEmbeddings([effectiveQuery]);
@@ -697,10 +699,7 @@ export default defineBackground(() => {
       // ── Check for "first/earliest" queries ────────────────────────
       const isEarliestFirst = wantsEarliestFirst(effectiveQuery);
 
-      // Parse single time scope from query
-      const timeScope = parseTimeScope(effectiveQuery);
-
-      // Embed the effective query
+      // Embed the highly-optimized query
       const queryEmbeddings = await requestEmbeddings([effectiveQuery]);
       const queryEmbedding = new Float32Array(queryEmbeddings[0]);
 
@@ -762,7 +761,16 @@ export default defineBackground(() => {
 
         if (matchedDocs.length > 0) {
           isNegative = false;
-          // Use the existing vector search results
+          // Replace the failed vector search results with synthesized chunks from the matched documents
+          results = matchedDocs.map((doc, idx) => ({
+            chunk_id: -idx, // Mock ID
+            doc_id: doc.doc_id,
+            chunk_text: doc.text_content.slice(0, 1500),
+            source_url: doc.url,
+            document_title: doc.title,
+            captured_at: doc.captured_at,
+            similarity: 1.0, // High similarity for a direct keyword match
+          }));
         }
       }
 
@@ -784,9 +792,17 @@ export default defineBackground(() => {
       const decayedResults = applyTemporalDecay(results);
       decayedResults.sort((a, b) => b.finalScore - a.finalScore);
 
+      // Apply MMR to re-rank based on semantic diversity (avoid redundant chunks)
+      // We parse the stringified embeddings back into arrays for the MMR function
+      const chunkEmbeddings = decayedResults.map(r => 
+        r.embedding_str ? JSON.parse(r.embedding_str) as number[] : []
+      );
+      
+      const mmrResults = applyMMR(decayedResults, chunkEmbeddings, 10, 0.6);
+
       // Apply document diversity — ensure at least 3 unique sources in top 5
       // This is critical for multi-hop queries that need cross-document synthesis
-      const topResults = ensureDocumentDiversity(decayedResults, 5, 3);
+      const topResults = ensureDocumentDiversity(mmrResults, 5, 3);
 
       // Generate answer
       const contextChunks = topResults.map((r) => ({
