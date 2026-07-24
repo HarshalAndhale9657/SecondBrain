@@ -643,13 +643,13 @@ export default defineBackground(() => {
 
         // Label the context chunks so the LLM knows which time period each belongs to
         const contextChunks = [
-          ...resultsA.slice(0, 5).map((r) => ({
+          ...resultsA.slice(0, 3).map((r) => ({
             text: `[TIME PERIOD: ${comparativeScope.labelA.toUpperCase()}]\n${r.chunk_text}`,
             sourceUrl: r.source_url,
             documentTitle: r.document_title,
             capturedAt: r.captured_at,
           })),
-          ...resultsB.slice(0, 5).map((r) => ({
+          ...resultsB.slice(0, 3).map((r) => ({
             text: `[TIME PERIOD: ${comparativeScope.labelB.toUpperCase()}]\n${r.chunk_text}`,
             sourceUrl: r.source_url,
             documentTitle: r.document_title,

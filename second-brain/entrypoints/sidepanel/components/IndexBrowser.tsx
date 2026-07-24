@@ -1,4 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { Search, Library, Trash2, FileText, Globe, Clock, Layers, X } from "lucide-react";
+import { toast } from "sonner";
+import { motion, AnimatePresence } from "framer-motion";
 
 interface Document {
   doc_id: number;
@@ -51,6 +54,7 @@ export function IndexBrowser(): React.JSX.Element {
         type: "DELETE_DOCUMENT",
         payload: { docId },
       });
+      toast.success("Page removed from index");
       loadData();
     },
     [loadData]
@@ -102,21 +106,54 @@ export function IndexBrowser(): React.JSX.Element {
     <div className="index-container">
       <div className="index-header">
         <span className="index-stats">
+          <Layers style={{ width: 14, height: 14 }} />
           {stats.documentCount} pages &middot; {stats.chunkCount} chunks
         </span>
       </div>
 
-      <input
-        className="search-input"
-        type="text"
-        placeholder="Filter by title or URL..."
-        value={filter}
-        onChange={(e) => setFilter(e.target.value)}
-      />
+      <div className="search-wrapper">
+        <Search className="search-icon" />
+        <input
+          className="search-input"
+          type="text"
+          placeholder="Filter by title or URL..."
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+          style={{ paddingRight: filter ? 36 : 12 }}
+        />
+        <AnimatePresence>
+          {filter && (
+            <motion.button
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.8 }}
+              transition={{ duration: 0.15 }}
+              onClick={() => setFilter("")}
+              title="Clear search"
+              style={{
+                position: "absolute",
+                right: 10,
+                top: "50%",
+                marginTop: -10,
+                background: "transparent",
+                border: "none",
+                color: "var(--text-muted)",
+                cursor: "pointer",
+                padding: 2,
+                display: "flex",
+              }}
+            >
+              <X style={{ width: 14, height: 14 }} />
+            </motion.button>
+          )}
+        </AnimatePresence>
+      </div>
 
       {filteredDocs.length === 0 ? (
         <div className="empty-state">
-          <div className="empty-state-icon">&#x1F4DA;</div>
+          <div className="empty-state-icon-wrapper">
+            <Library className="empty-state-icon" />
+          </div>
           <div className="empty-state-title">
             {documents.length === 0 ? "No pages indexed" : "No matches"}
           </div>
@@ -135,9 +172,16 @@ export function IndexBrowser(): React.JSX.Element {
               onClick={() => openUrl(doc.url)}
             >
               <div className="doc-info">
-                <div className="doc-title">{doc.title}</div>
-                <div className="doc-url">{extractDomain(doc.url)}</div>
+                <div className="doc-title">
+                  <FileText style={{ width: 14, height: 14, color: 'var(--accent-primary)', flexShrink: 0 }} />
+                  {doc.title}
+                </div>
+                <div className="doc-url">
+                  <Globe style={{ width: 10, height: 10, flexShrink: 0 }} />
+                  {extractDomain(doc.url)}
+                </div>
                 <div className="doc-date">
+                  <Clock style={{ width: 10, height: 10, flexShrink: 0 }} />
                   {formatDate(doc.last_visited)}
                   {doc.is_backfill ? " (backfill)" : ""}
                 </div>
@@ -147,7 +191,7 @@ export function IndexBrowser(): React.JSX.Element {
                 onClick={(e) => handleDelete(doc.doc_id, e)}
                 title="Remove from index"
               >
-                &times;
+                <Trash2 style={{ width: 14, height: 14 }} />
               </button>
             </div>
           ))}

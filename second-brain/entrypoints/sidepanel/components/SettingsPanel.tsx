@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
+import { Camera, Cpu, ShieldAlert, History, Beaker, AlertTriangle, Save, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 
 export function SettingsPanel(): React.JSX.Element {
   const [isPaused, setIsPaused] = useState(false);
@@ -32,7 +34,14 @@ export function SettingsPanel(): React.JSX.Element {
 
   const handleTogglePause = useCallback(async () => {
     const res = await chrome.runtime.sendMessage({ type: "TOGGLE_PAUSE" });
-    if (res && !res.error) setIsPaused(res.isPaused);
+    if (res && !res.error) {
+      setIsPaused(res.isPaused);
+      if (res.isPaused) {
+        toast.info("Capture Paused");
+      } else {
+        toast.success("Capture Active");
+      }
+    }
   }, []);
 
   const handleSaveLLM = useCallback(async () => {
@@ -40,7 +49,7 @@ export function SettingsPanel(): React.JSX.Element {
       type: "SAVE_LLM_CONFIG",
       payload: { provider: llmProvider, apiKey, model },
     });
-    alert("LLM configuration saved.");
+    toast.success("LLM configuration saved.");
   }, [llmProvider, apiKey, model]);
 
   const handleProviderChange = useCallback(
@@ -66,6 +75,7 @@ export function SettingsPanel(): React.JSX.Element {
     });
     setBlockedDomains((prev) => [...prev, domain]);
     setBlockInput("");
+    toast.success(`Blocked ${domain}`);
   }, [blockInput]);
 
   const handleUnblock = useCallback(async (domain: string) => {
@@ -74,6 +84,7 @@ export function SettingsPanel(): React.JSX.Element {
       payload: { action: "unblock", domain },
     });
     setBlockedDomains((prev) => prev.filter((d) => d !== domain));
+    toast.success(`Unblocked ${domain}`);
   }, []);
 
   const handleWipe = useCallback(async () => {
@@ -83,7 +94,7 @@ export function SettingsPanel(): React.JSX.Element {
     if (!confirmed) return;
 
     await chrome.runtime.sendMessage({ type: "WIPE_DATABASE" });
-    alert("Index wiped.");
+    toast.success("Index wiped completely.");
   }, []);
 
   const handleBackfill = useCallback(async () => {
@@ -93,14 +104,17 @@ export function SettingsPanel(): React.JSX.Element {
       payload: { maxUrls: 200, daysBack: 14 },
     });
     setIsBackfilling(false);
-    alert("Backfill complete. Check the Index tab for new pages.");
+    toast.success("Backfill complete. Check the Index tab for new pages.");
   }, []);
 
   return (
     <div className="settings-container">
       {/* Capture Control */}
       <div className="settings-section">
-        <div className="settings-section-title">Capture Control</div>
+        <div className="settings-section-header">
+          <Camera className="settings-section-icon" />
+          <div className="settings-section-title">Capture Control</div>
+        </div>
         <div className="settings-row">
           <div>
             <div className="settings-label">
@@ -121,7 +135,10 @@ export function SettingsPanel(): React.JSX.Element {
 
       {/* LLM Configuration */}
       <div className="settings-section">
-        <div className="settings-section-title">LLM Configuration</div>
+        <div className="settings-section-header">
+          <Cpu className="settings-section-icon" />
+          <div className="settings-section-title">LLM Configuration</div>
+        </div>
         <div className="settings-row">
           <div className="settings-label">Provider</div>
           <select
@@ -162,17 +179,20 @@ export function SettingsPanel(): React.JSX.Element {
         />
 
         <button
-          className="btn-secondary"
+          className="btn btn-secondary"
           style={{ marginTop: 10, width: "100%" }}
           onClick={handleSaveLLM}
         >
-          Save LLM Config
+          <Save /> Save LLM Config
         </button>
       </div>
 
       {/* Domain Blocklist */}
       <div className="settings-section">
-        <div className="settings-section-title">Blocked Domains</div>
+        <div className="settings-section-header">
+          <ShieldAlert className="settings-section-icon" />
+          <div className="settings-section-title">Blocked Domains</div>
+        </div>
         <div className="settings-description" style={{ marginBottom: 8 }}>
           Pages on these domains will never be indexed.
         </div>
@@ -186,7 +206,7 @@ export function SettingsPanel(): React.JSX.Element {
             onKeyDown={(e) => e.key === "Enter" && handleBlockDomain()}
             style={{ margin: 0 }}
           />
-          <button className="btn-secondary" onClick={handleBlockDomain}>
+          <button className="btn btn-secondary" onClick={handleBlockDomain}>
             Block
           </button>
         </div>
@@ -202,7 +222,7 @@ export function SettingsPanel(): React.JSX.Element {
                   onClick={() => handleUnblock(domain)}
                   title="Unblock"
                 >
-                  &times;
+                  <Trash2 style={{ width: 14, height: 14 }} />
                 </button>
               </div>
             ))}
@@ -212,13 +232,16 @@ export function SettingsPanel(): React.JSX.Element {
 
       {/* History Backfill */}
       <div className="settings-section">
-        <div className="settings-section-title">History Backfill</div>
+        <div className="settings-section-header">
+          <History className="settings-section-icon" />
+          <div className="settings-section-title">History Backfill</div>
+        </div>
         <div className="settings-description" style={{ marginBottom: 8 }}>
           Re-crawl URLs from your Chrome history to build the index retroactively.
           Up to 200 pages from the last 14 days.
         </div>
         <button
-          className="btn-secondary"
+          className="btn btn-secondary"
           style={{ width: "100%" }}
           onClick={handleBackfill}
           disabled={isBackfilling}
@@ -229,12 +252,15 @@ export function SettingsPanel(): React.JSX.Element {
 
       {/* Eval Tools */}
       <div className="settings-section">
-        <div className="settings-section-title">Evaluation Tools</div>
+        <div className="settings-section-header">
+          <Beaker className="settings-section-icon" />
+          <div className="settings-section-title">Evaluation Tools</div>
+        </div>
         <div className="settings-description" style={{ marginBottom: 8 }}>
           Run your eval/questions.json against your live browsing history.
         </div>
         <button
-          className="btn-secondary"
+          className="btn btn-secondary"
           style={{ width: "100%" }}
           onClick={() => chrome.tabs.create({ url: chrome.runtime.getURL("eval-runner.html") })}
         >
@@ -244,9 +270,12 @@ export function SettingsPanel(): React.JSX.Element {
 
       {/* Danger Zone */}
       <div className="settings-section">
-        <div className="settings-section-title">Danger Zone</div>
-        <button className="btn-danger" style={{ width: "100%" }} onClick={handleWipe}>
-          Wipe Entire Index
+        <div className="settings-section-header">
+          <AlertTriangle className="settings-section-icon" style={{ color: "var(--error)" }} />
+          <div className="settings-section-title" style={{ color: "var(--error)" }}>Danger Zone</div>
+        </div>
+        <button className="btn btn-danger" style={{ width: "100%" }} onClick={handleWipe}>
+          <Trash2 /> Wipe Entire Index
         </button>
       </div>
     </div>

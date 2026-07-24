@@ -31,10 +31,11 @@ function EvalRunner() {
       try {
         const reqId = crypto.randomUUID();
 
-        const res: any = await new Promise((resolve) => {
+        const res: any = await new Promise((resolve, reject) => {
           const handler = (msg: any) => {
             if (msg.type === "QUERY_RESPONSE" && msg.payload.requestId === reqId) {
               chrome.runtime.onMessage.removeListener(handler);
+              clearTimeout(timeoutId);
               resolve(msg.payload);
             }
           };
@@ -44,6 +45,12 @@ function EvalRunner() {
             type: "QUERY",
             payload: { requestId: reqId, query: q.question, conversationHistory: [] }
           });
+
+          // Timeout to prevent infinite freeze if Service Worker dies
+          const timeoutId = setTimeout(() => {
+            chrome.runtime.onMessage.removeListener(handler);
+            resolve({ error: "Service Worker timeout after 45s (probably died during rate-limit wait)" });
+          }, 45000);
         });
 
         logs.push({
@@ -57,9 +64,9 @@ function EvalRunner() {
           score: "PENDING_MANUAL_REVIEW"
         });
 
-        // 3-second delay to prevent hitting LLM / Embedding rate limits
+        // 25-second delay to strictly respect Groq's 6000 TPM limit (approx 2 requests per minute)
         if (i < questions.length - 1) {
-          await new Promise(r => setTimeout(r, 3000));
+          await new Promise(r => setTimeout(r, 25000));
         }
 
       } catch (err: any) {

@@ -140,7 +140,7 @@ RULES:
 function formatContext(
   chunks: GenerationRequest["contextChunks"]
 ): string {
-  return chunks
+  const formatted = chunks
     .map(
       (chunk, i) =>
         `--- Chunk ${i + 1} ---
@@ -151,6 +151,10 @@ function formatContext(
 ${chunk.text}`
     )
     .join("\n\n");
+    
+  // Hard cap to roughly ~3500 tokens to ensure we never hit the 6000 TPM limit for Groq
+  // Since chunking handles sizes, this is just a final safety net.
+  return formatted.length > 14000 ? formatted.slice(0, 14000) + "\n...[TRUNCATED]" : formatted;
 }
 
 /**
@@ -301,7 +305,7 @@ async function generateGroq(
           },
         ],
         temperature: 0.1,
-        max_tokens: 1024,
+        max_tokens: 800,
       }),
     }
   );

@@ -149,5 +149,12 @@ export function chunkText(
     lastChunk.text += " " + currentChunk.join(" ").trim();
   }
 
-  return chunks;
+  // Hard cap chunk sizes to prevent token explosions in LLM context
+  const HARD_CAP = CHUNK_SIZE * 1.2;
+  return chunks.map(c => {
+    if (c.text.length > HARD_CAP) {
+      c.text = c.text.slice(0, HARD_CAP) + "...";
+    }
+    return c;
+  });
 }

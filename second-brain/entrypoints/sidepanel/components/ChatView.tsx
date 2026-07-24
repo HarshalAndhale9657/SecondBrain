@@ -1,5 +1,10 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import type { QueryResponseMessage } from "@/lib/messages";
+import { BrainCircuit, Send, User, Bot, Link2 } from "lucide-react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
+import { oneDark } from "react-syntax-highlighter/dist/esm/styles/prism";
 
 interface Message {
   id: string;
@@ -11,110 +16,67 @@ interface Message {
   isError?: boolean;
 }
 
-/**
- * Render inline markdown formatting: **bold**, *italic*, `code`.
- * Returns an array of React nodes with proper styling.
- */
-function renderInline(text: string, keyPrefix: string = ""): React.ReactNode[] {
-  // Pattern matches: **bold**, *italic*, `code`
-  const inlinePattern = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g;
-  const parts = text.split(inlinePattern);
-
-  return parts.map((part, i) => {
-    const key = `${keyPrefix}-${i}`;
-    if (part.startsWith("**") && part.endsWith("**")) {
-      return <strong key={key}>{part.slice(2, -2)}</strong>;
-    }
-    if (part.startsWith("*") && part.endsWith("*") && part.length > 2) {
-      return <em key={key}>{part.slice(1, -1)}</em>;
-    }
-    if (part.startsWith("`") && part.endsWith("`")) {
-      return (
-        <code key={key} style={{
-          background: "rgba(99, 102, 241, 0.15)",
-          padding: "1px 5px",
-          borderRadius: "4px",
-          fontSize: "12px",
-          fontFamily: "'Fira Code', 'Consolas', monospace",
-        }}>
-          {part.slice(1, -1)}
-        </code>
-      );
-    }
-    return <span key={key}>{part}</span>;
-  });
+function stripCitations(raw: string): string {
+  let cleaned = raw.replace(/\n*(?:\[\d+\]\s+.+(?:\n|$))+$/, "").trim();
+  cleaned = cleaned.replace(/^\[\d+\]\s+\S.*$/gm, "").trim();
+  return cleaned;
 }
 
-/**
- * Clean the LLM's raw answer for display:
- * 1. Strip the reference list block (e.g. "[1] Title — URL") since
- *    citations are rendered separately in the UI.
- * 2. Render markdown: **bold**, *italic*, `code`, lists, paragraphs.
- */
-function formatAnswer(raw: string): React.ReactNode {
-  // Strip trailing reference block (lines starting with [1], [2], etc.)
-  let cleaned = raw.replace(
-    /\n*(?:\[\d+\]\s+.+(?:\n|$))+$/,
-    ""
-  ).trim();
+function TypewriterMarkdown({ content, isNew }: { content: string; isNew: boolean }) {
+  const cleanContent = stripCitations(content);
+  const [displayedContent, setDisplayedContent] = useState(isNew ? "" : cleanContent);
+  const [currentIndex, setCurrentIndex] = useState(isNew ? 0 : cleanContent.length);
 
-  // Also strip standalone reference lines anywhere in the text
-  cleaned = cleaned.replace(/^\[\d+\]\s+\S.*$/gm, "").trim();
-
-  // Remove consecutive blank lines
-  cleaned = cleaned.replace(/\n{3,}/g, "\n\n");
-
-  // Split into paragraphs (double newline)
-  const paragraphs = cleaned.split(/\n{2,}/);
-  const elements: React.ReactNode[] = [];
-
-  paragraphs.forEach((para, pIdx) => {
-    const trimmed = para.trim();
-    if (!trimmed) return;
-
-    // Check if this paragraph is a list (bullet or numbered)
-    const lines = trimmed.split("\n");
-    const isList = lines.every(
-      (line) => /^\s*[-*•]\s+/.test(line) || /^\s*\d+[.)]\s+/.test(line)
-    );
-
-    if (isList) {
-      const isBullet = /^\s*[-*•]\s+/.test(lines[0]);
-      const ListTag = isBullet ? "ul" : "ol";
-      elements.push(
-        <ListTag key={`list-${pIdx}`} style={{
-          margin: "6px 0",
-          paddingLeft: "20px",
-          listStyleType: isBullet ? "disc" : "decimal",
-        }}>
-          {lines.map((line, lIdx) => {
-            const content = line.replace(/^\s*[-*•]\s+/, "").replace(/^\s*\d+[.)]\s+/, "");
-            return (
-              <li key={lIdx} style={{ marginBottom: "2px" }}>
-                {renderInline(content, `${pIdx}-${lIdx}`)}
-              </li>
-            );
-          })}
-        </ListTag>
-      );
+  useEffect(() => {
+    if (currentIndex < cleanContent.length) {
+      const timeout = setTimeout(() => {
+        const nextChunkSize = Math.floor(Math.random() * 4) + 1;
+        setDisplayedContent(cleanContent.substring(0, currentIndex + nextChunkSize));
+        setCurrentIndex((prev) => prev + nextChunkSize);
+      }, 5);
+      return () => clearTimeout(timeout);
     } else {
-      // Regular paragraph — render inline formatting
-      // Handle single newlines within a paragraph as line breaks
-      const subLines = trimmed.split("\n");
-      elements.push(
-        <p key={`p-${pIdx}`} style={{ margin: "4px 0" }}>
-          {subLines.map((line, lIdx) => (
-            <React.Fragment key={lIdx}>
-              {lIdx > 0 && <br />}
-              {renderInline(line, `${pIdx}-${lIdx}`)}
-            </React.Fragment>
-          ))}
-        </p>
-      );
+      setDisplayedContent(cleanContent);
     }
-  });
+  }, [currentIndex, cleanContent]);
 
-  return <>{elements}</>;
+  return (
+    <ReactMarkdown
+      remarkPlugins={[remarkGfm]}
+      components={{
+        code({ node, inline, className, children, ...props }: any) {
+          const match = /language-(\w+)/.exec(className || "");
+          return !inline && match ? (
+            <SyntaxHighlighter
+              style={oneDark}
+              language={match[1]}
+              PreTag="div"
+              customStyle={{ borderRadius: "8px", margin: "12px 0", fontSize: "13px" }}
+              {...props}
+            >
+              {String(children).replace(/\n$/, "")}
+            </SyntaxHighlighter>
+          ) : (
+            <code
+              className={className}
+              style={{
+                background: "var(--btn-secondary-bg)",
+                padding: "2px 6px",
+                borderRadius: "4px",
+                fontSize: "13px",
+                fontFamily: "'Fira Code', 'Consolas', monospace",
+              }}
+              {...props}
+            >
+              {children}
+            </code>
+          );
+        },
+      }}
+    >
+      {displayedContent}
+    </ReactMarkdown>
+  );
 }
 
 export function ChatView(): React.JSX.Element {
@@ -233,7 +195,9 @@ export function ChatView(): React.JSX.Element {
       <div className="messages-area">
         {messages.length === 0 && (
           <div className="empty-state">
-            <div className="empty-state-icon">&#x1F9E0;</div>
+            <div className="empty-state-icon-wrapper">
+              <BrainCircuit className="empty-state-icon" />
+            </div>
             <div className="empty-state-title">Second Brain</div>
             <div className="empty-state-desc">
               Ask questions about pages you have read. Your browsing history is
@@ -264,9 +228,13 @@ export function ChatView(): React.JSX.Element {
                         : "message-assistant"
                 }`}
               >
+                <div className="message-header">
+                  {msg.role === "user" ? <User /> : <Bot />}
+                  {msg.role === "user" ? "You" : "Second Brain"}
+                </div>
                 <div>
                   {msg.role === "assistant" && !msg.isError
-                    ? formatAnswer(msg.content)
+                    ? <TypewriterMarkdown content={msg.content} isNew={messages.findIndex((m) => m.id === msg.id) === messages.length - 1} />
                     : msg.content}
                 </div>
 
@@ -279,7 +247,8 @@ export function ChatView(): React.JSX.Element {
                         onClick={() => openUrl(cite.url)}
                         title={cite.url}
                       >
-                        [{cite.index}] {cite.title}
+                        <Link2 />
+                        <span>[{cite.index}] {cite.title}</span>
                       </a>
                     ))}
                   </div>
@@ -308,8 +277,9 @@ export function ChatView(): React.JSX.Element {
             className="send-button"
             onClick={handleSubmit}
             disabled={!input.trim() || isQuerying}
+            title="Send"
           >
-            Ask
+            <Send />
           </button>
         </div>
       </div>
