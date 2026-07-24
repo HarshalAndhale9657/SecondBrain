@@ -80,7 +80,7 @@ export default defineBackground(() => {
 
     try {
       await chrome.offscreen.createDocument({
-        url: chrome.runtime.getURL("/offscreen.html"),
+        url: "offscreen.html",
         reasons: [chrome.offscreen.Reason.WORKERS],
         justification: "Run Transformers.js embedding model via WASM",
       });
