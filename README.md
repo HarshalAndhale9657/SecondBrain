@@ -5,7 +5,7 @@
 [![Built with WXT](https://img.shields.io/badge/Built_with-WXT-orange)](https://wxt.dev)
 [![Vector DB](https://img.shields.io/badge/Database-PGlite_&_pgvector-purple)](#tech-stack)
 
-**🎥 [Watch the 3-Minute Demo Video (Google Drive)](https://drive.google.com/file/d/1SXsY-3zHm0H4YOfWWA3mFMvLdaxoDk51/view?usp=sharing)**
+**🎥 [Watch the Demo Video (Google Drive)](https://drive.google.com/file/d/1SXsY-3zHm0H4YOfWWA3mFMvLdaxoDk51/view?usp=sharing)**
 
 Second Brain is a privacy-first Chrome Extension that builds a local Retrieval-Augmented Generation (RAG) pipeline over your browsing history. It passively indexes pages you visit using in-browser vector embeddings and a local WebAssembly Postgres database, then lets you ask natural-language questions about anything you've read — all without your data leaving your device.
 
