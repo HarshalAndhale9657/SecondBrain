@@ -50,7 +50,7 @@ Second Brain is a privacy-first Chrome Extension that builds a local Retrieval-A
    - Click **Load unpacked** → select the `.output/chrome-mv3` folder
 
 6. **Configure your LLM:**
-   - Click the extension icon → open the Side Panel
+   - Click the extension icon → open the side Panel. 
    - Go to the **Settings** tab
    - Select your LLM provider and enter your API key
    - Groq free tier: get a key at [console.groq.com](https://console.groq.com)
