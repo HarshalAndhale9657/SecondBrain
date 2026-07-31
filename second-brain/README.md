@@ -23,23 +23,27 @@ Second Brain is a privacy-first Chrome Extension that builds a local Retrieval-A
 ## Installation & Setup
 
 1. **Clone the repository:**
+
    ```bash
    git clone https://github.com/HarshalAndhale9657/SecondBrain.git
    cd SecondBrain
    ```
 
 2. **Install dependencies:**
+
    ```bash
    npm install
    ```
 
 3. **Set up environment (optional — for build-time Groq key):**
+
    ```bash
    cp .env.example .env
    # Edit .env and add your VITE_GROQ_API_KEY
    ```
 
 4. **Build the extension:**
+
    ```bash
    npm run build
    ```
@@ -50,20 +54,20 @@ Second Brain is a privacy-first Chrome Extension that builds a local Retrieval-A
    - Click **Load unpacked** → select the `.output/chrome-mv3` folder
 
 6. **Configure your LLM:**
-   - Click the extension icon → open the side Panel. 
+   - Click the extension icon → open the side Panel.
    - Go to the **Settings** tab
    - Select your LLM provider and enter your API key
    - Groq free tier: get a key at [console.groq.com](https://console.groq.com)
 
 ## Usage
 
-| Action | How |
-|--------|-----|
-| **Capture** | Just browse. Pages are automatically captured, cleaned, chunked, and embedded in the background. |
-| **Ask** | Open the Side Panel → type questions like "What was that article about PyTorch?" or "What did I read yesterday?" |
-| **Review** | **Index** tab shows all indexed pages with search/filter. Click any entry to open the original URL. |
-| **Privacy** | **Settings** tab → add domains to blocklist, pause capture, or wipe the entire index. |
-| **Backfill** | **Settings** → "Run Backfill" to index your Chrome history from the last 14 days. |
+| Action       | How                                                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------------------------------- |
+| **Capture**  | Just browse. Pages are automatically captured, cleaned, chunked, and embedded in the background.                 |
+| **Ask**      | Open the Side Panel → type questions like "What was that article about PyTorch?" or "What did I read yesterday?" |
+| **Review**   | **Index** tab shows all indexed pages with search/filter. Click any entry to open the original URL.              |
+| **Privacy**  | **Settings** tab → add domains to blocklist, pause capture, or wipe the entire index.                            |
+| **Backfill** | **Settings** → "Run Backfill" to index the Chrome history from the last 14 days.                                 |
 
 ## Running the Evaluation
 
@@ -77,6 +81,7 @@ Second Brain is a privacy-first Chrome Extension that builds a local Retrieval-A
 ### Pre-Built Eval Logs
 
 The repository includes pre-scored evaluation logs in `eval/logs/`:
+
 - `eval-run-baseline.json` — Per-question results with retrieved chunks, scores, and diagnostic notes
 - `summary.json` — Aggregated metrics by topology (direct, multi-hop, time-scoped, negative)
 
@@ -96,18 +101,19 @@ The extension is designed so that **all data capture, storage, and retrieval hap
 
 ### Data Inventory
 
-| Data Type | Stored Where | Leaves Device? |
-|-----------|-------------|----------------|
-| Page text content (captured & chunked) | PGlite → IndexedDB | ❌ Never |
-| Vector embeddings (384-dimensional) | PGlite → IndexedDB | ❌ Never |
-| SimHash fingerprints | PGlite → IndexedDB | ❌ Never |
-| Document URLs, titles, timestamps | PGlite → IndexedDB | ❌ Never |
-| Blocklist configuration | chrome.storage.local | ❌ Never |
-| Query + top-5 context chunks | LLM API (Groq/Gemini/Ollama) | ⚠️ Only when you ask a question |
+| Data Type                              | Stored Where                 | Leaves Device?                  |
+| -------------------------------------- | ---------------------------- | ------------------------------- |
+| Page text content (captured & chunked) | PGlite → IndexedDB           | ❌ Never                        |
+| Vector embeddings (384-dimensional)    | PGlite → IndexedDB           | ❌ Never                        |
+| SimHash fingerprints                   | PGlite → IndexedDB           | ❌ Never                        |
+| Document URLs, titles, timestamps      | PGlite → IndexedDB           | ❌ Never                        |
+| Blocklist configuration                | chrome.storage.local         | ❌ Never                        |
+| Query + top-5 context chunks           | LLM API (Groq/Gemini/Ollama) | ⚠️ Only when you ask a question |
 
 ### What Is Never Captured
 
 The extension ships with a **default blocklist** that prevents indexing of sensitive domains:
+
 - **Banking & Finance**: PayPal, Chase, Wells Fargo, Bank of America, Citi + wildcard `*.bank.*`, `*.banking.*`
 - **Email**: Gmail, Outlook, Yahoo Mail, Proton Mail
 - **Healthcare**: MyChart, `*.health.*`, `*.patient.*`, `*.medical.*`
@@ -182,7 +188,7 @@ flowchart TD
     Transformers -- "Generate 384d Embeddings" --> PGlite
     PGlite --- PGVector
     PGVector --- IndexedDB
-    
+
     Chat -- "Natural Language Query" --> RAG
     Search -- "Manage Indexed Pages" --> PGlite
     RAG -- "Search Context" --> PGlite
@@ -193,17 +199,17 @@ flowchart TD
 
 ## Tech Stack
 
-| Component | Technology |
-|-----------|-----------|
-| Framework | WXT (Web Extension Toolkit) |
-| UI | React + TypeScript |
-| Build | Vite 6.x |
-| Database | PGlite (PostgreSQL WASM) + pgvector |
-| Embeddings | Transformers.js (ONNX Runtime WASM) |
-| LLM | Groq / Google Gemini / Ollama |
-| Content Extraction | Readability.js + custom DOM walker |
-| Deduplication | SimHash (64-bit BigInt) |
-| Retrieval | Hybrid vector search + MMR + temporal decay |
+| Component          | Technology                                  |
+| ------------------ | ------------------------------------------- |
+| Framework          | WXT (Web Extension Toolkit)                 |
+| UI                 | React + TypeScript                          |
+| Build              | Vite 6.x                                    |
+| Database           | PGlite (PostgreSQL WASM) + pgvector         |
+| Embeddings         | Transformers.js (ONNX Runtime WASM)         |
+| LLM                | Groq / Google Gemini / Ollama               |
+| Content Extraction | Readability.js + custom DOM walker          |
+| Deduplication      | SimHash (64-bit BigInt)                     |
+| Retrieval          | Hybrid vector search + MMR + temporal decay |
 
 ## License
 
