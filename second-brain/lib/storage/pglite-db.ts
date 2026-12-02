@@ -27,6 +27,27 @@ let db: PGlite | null = null;
 let initPromise: Promise<PGlite> | null = null;
 
 /**
+ * Run database operations one at a time.
+ *
+ * flushDatabase() closes the instance after each write batch. When two
+ * pages were captured at once, one capture's flush could close the database
+ * while the other was between getDatabase() and its query, and that
+ * capture's inserts failed. Every exported operation goes through this queue,
+ * so a flush only runs between operations; the next one reopens the database.
+ */
+let opQueue: Promise<unknown> = Promise.resolve();
+
+function serialized<A extends unknown[], R>(
+  fn: (...args: A) => Promise<R>
+): (...args: A) => Promise<R> {
+  return (...args: A) => {
+    const run = opQueue.then(() => fn(...args));
+    opQueue = run.catch(() => undefined);
+    return run;
+  };
+}
+
+/**
  * Initialize the PGlite database with pgvector extension.
  * Creates schema on first run; reuses existing data on subsequent loads.
  */
@@ -95,9 +116,10 @@ async function initDatabase(): Promise<PGlite> {
  */
 export async function getDatabase(): Promise<PGlite> {
   if (db) {
+    const current = db;
     try {
-      await db.query("SELECT 1");
-      return db;
+      await current.query("SELECT 1");
+      return current;
     } catch {
       console.warn("[SecondBrain] DB connection stale, reinitializing...");
       db = null;
@@ -129,7 +151,7 @@ export async function getDatabase(): Promise<PGlite> {
  * Must be called after write operations to ensure persistence
  * before Chrome kills the service worker.
  */
-export async function flushDatabase(): Promise<void> {
+async function flushDatabaseUnsafe(): Promise<void> {
   if (db) {
     try {
       await db.close();
@@ -161,7 +183,7 @@ export interface DocumentRecord {
  * Insert a new document into the database.
  * Returns the generated doc_id.
  */
-export async function insertDocument(
+async function insertDocumentUnsafe(
   url: string,
   title: string,
   textContent: string,
@@ -185,7 +207,7 @@ export async function insertDocument(
 /**
  * Update the last_visited timestamp for an existing document.
  */
-export async function updateLastVisited(docId: number): Promise<void> {
+async function updateLastVisitedUnsafe(docId: number): Promise<void> {
   const database = await getDatabase();
   await database.query(
     "UPDATE documents SET last_visited = NOW() WHERE doc_id = $1",
@@ -196,7 +218,7 @@ export async function updateLastVisited(docId: number): Promise<void> {
 /**
  * Get all stored SimHash fingerprints for dedup comparison.
  */
-export async function getAllSimHashes(): Promise<
+async function getAllSimHashesUnsafe(): Promise<
   Array<{ doc_id: number; simhash_hi: number; simhash_lo: number }>
 > {
   const database = await getDatabase();
@@ -211,7 +233,7 @@ export async function getAllSimHashes(): Promise<
 /**
  * Delete a document and all its chunks (cascading).
  */
-export async function deleteDocument(docId: number): Promise<void> {
+async function deleteDocumentUnsafe(docId: number): Promise<void> {
   const database = await getDatabase();
   await database.query("DELETE FROM documents WHERE doc_id = $1", [docId]);
 }
@@ -219,7 +241,7 @@ export async function deleteDocument(docId: number): Promise<void> {
 /**
  * Get all documents for the index browser.
  */
-export async function getAllDocuments(): Promise<DocumentRecord[]> {
+async function getAllDocumentsUnsafe(): Promise<DocumentRecord[]> {
   const database = await getDatabase();
   const result = await database.query<DocumentRecord>(
     "SELECT * FROM documents ORDER BY last_visited DESC"
@@ -230,7 +252,7 @@ export async function getAllDocuments(): Promise<DocumentRecord[]> {
 /**
  * Get document count and total chunks for stats display.
  */
-export async function getIndexStats(): Promise<{
+async function getIndexStatsUnsafe(): Promise<{
   documentCount: number;
   chunkCount: number;
 }> {
@@ -262,7 +284,7 @@ export interface ChunkRecord {
 /**
  * Insert a chunk with its embedding vector.
  */
-export async function insertChunk(
+async function insertChunkUnsafe(
   docId: number,
   chunkIndex: number,
   chunkText: string,
@@ -290,7 +312,7 @@ export async function insertChunk(
 /**
  * Flag a document as a near-duplicate that should collapse with another.
  */
-export async function flagNearDuplicate(
+async function flagNearDuplicateUnsafe(
   docId: number,
   collapseWithDocId: number
 ): Promise<void> {
@@ -324,7 +346,7 @@ export interface SearchResult {
  * revisited pages are found by time-scoped queries even when the chunks
  * were originally captured outside the requested window.
  */
-export async function vectorSearch(
+async function vectorSearchUnsafe(
   queryEmbedding: Float32Array,
   topK: number = 20,
   dateFrom?: string,
@@ -385,7 +407,7 @@ export async function vectorSearch(
  * Filters by a minimum similarity threshold first to ensure relevance,
  * then orders chronologically (oldest first).
  */
-export async function vectorSearchASC(
+async function vectorSearchASCUnsafe(
   queryEmbedding: Float32Array,
   topK: number = 10,
   minSimilarity: number = 0.25,
@@ -446,7 +468,7 @@ export async function vectorSearchASC(
 /**
  * Wipe the entire database — delete all documents, chunks, and flags.
  */
-export async function wipeDatabase(): Promise<void> {
+async function wipeDatabaseUnsafe(): Promise<void> {
   const database = await getDatabase();
   await database.exec(`
     DELETE FROM dedup_flags;
@@ -454,3 +476,18 @@ export async function wipeDatabase(): Promise<void> {
     DELETE FROM documents;
   `);
 }
+
+// ─── Public API (serialized) ─────────────────────────────────────────────
+
+export const flushDatabase = serialized(flushDatabaseUnsafe);
+export const insertDocument = serialized(insertDocumentUnsafe);
+export const updateLastVisited = serialized(updateLastVisitedUnsafe);
+export const getAllSimHashes = serialized(getAllSimHashesUnsafe);
+export const deleteDocument = serialized(deleteDocumentUnsafe);
+export const getAllDocuments = serialized(getAllDocumentsUnsafe);
+export const getIndexStats = serialized(getIndexStatsUnsafe);
+export const insertChunk = serialized(insertChunkUnsafe);
+export const flagNearDuplicate = serialized(flagNearDuplicateUnsafe);
+export const vectorSearch = serialized(vectorSearchUnsafe);
+export const vectorSearchASC = serialized(vectorSearchASCUnsafe);
+export const wipeDatabase = serialized(wipeDatabaseUnsafe);

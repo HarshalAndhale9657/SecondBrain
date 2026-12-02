@@ -112,18 +112,24 @@ export function hammingDistance(a: bigint, b: bigint): number {
 }
 
 /**
- * Split a 64-bit BigInt SimHash into two 32-bit integers for storage
- * in standard integer database columns.
+ * Split a 64-bit BigInt SimHash into two *signed* 32-bit integers for
+ * storage in PostgreSQL INTEGER columns (range -2^31 .. 2^31-1).
+ *
+ * Unsigned halves overflow INTEGER whenever bit 31 or bit 63 is set, which
+ * made most inserts fail. Halves below 2^31 are identical in both
+ * encodings, so rows written by older versions decode unchanged and no
+ * migration is needed. joinSimHash() reverses this with `>>> 0`.
  */
 export function splitSimHash(hash: bigint): { hi: number; lo: number } {
   return {
-    hi: Number((hash >> 32n) & 0xffffffffn),
-    lo: Number(hash & 0xffffffffn),
+    hi: Number(BigInt.asIntN(32, hash >> 32n)),
+    lo: Number(BigInt.asIntN(32, hash)),
   };
 }
 
 /**
  * Reconstruct a 64-bit BigInt SimHash from two 32-bit integer halves.
+ * Accepts signed or unsigned halves.
  */
 export function joinSimHash(hi: number, lo: number): bigint {
   return (BigInt(hi >>> 0) << 32n) | BigInt(lo >>> 0);

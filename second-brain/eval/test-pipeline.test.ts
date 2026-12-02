@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { chunkText } from "../lib/embedding/chunker";
-import { computeSimHash, hammingDistance } from "../lib/dedup/simhash";
+import { computeSimHash, hammingDistance, joinSimHash, splitSimHash } from "../lib/dedup/simhash";
 import { parseTimeScope } from "../lib/retrieval/search";
-import { getDatabase, insertChunk, insertDocument, vectorSearch, wipeDatabase } from "../lib/storage/pglite-db";
+import { flushDatabase, getAllSimHashes, getIndexStats, insertChunk, insertDocument, vectorSearch, wipeDatabase } from "../lib/storage/pglite-db";
 
 describe("Pipeline Tests", () => {
   beforeAll(async () => {
@@ -40,6 +40,38 @@ describe("Pipeline Tests", () => {
     expect(dist13).toBeGreaterThan(25); // Should be very different
   });
 
+  it("stores SimHash halves that used to overflow the INTEGER columns", async () => {
+    // Fingerprint of the Wikipedia "Nearest neighbor search" article as captured
+    // by the extension (Dec 2026). Read as unsigned 32-bit numbers both halves
+    // are >= 2^31, which made the old insert fail with "out of range for type integer".
+    const fingerprint = joinSimHash(4041183873, 4286449465);
+    const { hi, lo } = splitSimHash(fingerprint);
+    expect(hi).toBeLessThanOrEqual(2147483647);
+    expect(lo).toBeLessThanOrEqual(2147483647);
+
+    const docId = await insertDocument(
+      "https://example.com/nns", "Nearest neighbor search", "text", null, null,
+      hi, lo, new Date().toISOString(), false
+    );
+    const stored = (await getAllSimHashes()).find((r) => r.doc_id === docId);
+    expect(stored).toBeDefined();
+    const roundTrip = joinSimHash(stored!.simhash_hi, stored!.simhash_lo);
+    expect(roundTrip).toBe(fingerprint);
+
+    // Near-duplicate comparison still sees the true bit distance.
+    const oneBitOff = fingerprint ^ (1n << 63n);
+    expect(hammingDistance(roundTrip, oneBitOff)).toBe(1);
+  });
+
+  it("SimHash split/join round-trips extreme values and old rows", () => {
+    for (const h of [0n, 0xffffffffffffffffn, 1n << 63n, 1n << 31n, 0x7fffffff7fffffffn]) {
+      const { hi, lo } = splitSimHash(h);
+      expect(joinSimHash(hi, lo)).toBe(h);
+    }
+    // Rows written before the fix (halves < 2^31) decode to the same fingerprint.
+    expect(splitSimHash(joinSimHash(123, 456))).toEqual({ hi: 123, lo: 456 });
+  });
+
   it("Time parsing should extract relative dates", () => {
     const timeScope = parseTimeScope("what did I read last week?");
     expect(timeScope).not.toBeNull();
@@ -73,5 +105,12 @@ describe("Pipeline Tests", () => {
     expect(results[0].chunk_text).toBe("AI history.");
     // exact match cosine similarity is ~1
     expect(results[0].similarity).toBeGreaterThan(0.99);
+  });
+
+  // Runs last: in Node the database is in-memory, so each flush starts a fresh one.
+  it("database calls interleaved with flushes do not fail", async () => {
+    const ops: Promise<unknown>[] = [];
+    for (let i = 0; i < 4; i++) ops.push(getIndexStats(), flushDatabase());
+    await expect(Promise.all(ops)).resolves.toHaveLength(8);
   });
 });
