@@ -65,26 +65,35 @@ const DEFAULT_CONFIGS: Record<LLMProvider, Partial<LLMConfig>> = {
 const BUILD_TIME_GROQ_KEY: string = import.meta.env.VITE_GROQ_API_KEY || "";
 
 /**
+ * Turn a stored (possibly partial) config into a complete one.
+ *
+ * The provider the user saved is always kept: Ollama needs no key, and a
+ * Gemini config without a key stays Gemini (generation then reports the
+ * missing key) instead of silently switching providers. Only Groq falls
+ * back to the build-time key. With nothing saved, Groq is the default.
+ */
+export function resolveLLMConfig(
+  stored: Partial<LLMConfig> | undefined,
+  buildTimeGroqKey: string = BUILD_TIME_GROQ_KEY
+): LLMConfig {
+  const provider: LLMProvider =
+    stored?.provider && stored.provider in DEFAULT_CONFIGS ? stored.provider : "groq";
+  const defaults = DEFAULT_CONFIGS[provider];
+
+  return {
+    provider,
+    apiKey: stored?.apiKey || (provider === "groq" ? buildTimeGroqKey : ""),
+    model: stored?.model || defaults.model!,
+    baseUrl: stored?.baseUrl || defaults.baseUrl!,
+  };
+}
+
+/**
  * Load LLM configuration from chrome.storage.local.
- * Falls back to the build-time Groq API key if no key is stored.
  */
 export async function loadLLMConfig(): Promise<LLMConfig> {
   const result = await chrome.storage.local.get(STORAGE_KEY);
-  const stored = result[STORAGE_KEY];
-
-  if (stored && stored.apiKey) {
-    return stored;
-  }
-
-  // Return defaults with build-time key
-  const defaultConfig: LLMConfig = {
-    provider: "groq",
-    apiKey: stored?.apiKey || BUILD_TIME_GROQ_KEY,
-    model: stored?.model || "llama-3.3-70b-versatile",
-    baseUrl: stored?.baseUrl || "https://api.groq.com/openai/v1",
-  };
-
-  return defaultConfig;
+  return resolveLLMConfig(result[STORAGE_KEY]);
 }
 
 /**
