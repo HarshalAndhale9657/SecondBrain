@@ -103,8 +103,7 @@ Results from the raw runner output, [`eval-run-latest.json`](second-brain/eval/l
 
 - `summary.json` reports an 87% "success rate" because it counts partial answers as successes. Fully correct is 19 / 30.
 - Retrieval hit rate and latency were not measured. The `source_urls` in `questions.json` are approximate (for example a site root instead of the page URL), so they can't be matched automatically against retrieved URLs.
-- [`eval-run-baseline.json`](second-brain/eval/logs/eval-run-baseline.json) is an earlier annotated run. Its per-question scores (25 correct, 4 partial, 1 wrong) do not match `summary.json`, and it is not in the runner's output format, so it is not used here.
-- The index is personal browsing data, so the run can't be reproduced elsewhere. To evaluate on your own history, write a new questions file.
+- The index is personal browsing data, so the run can't be reproduced elsewhere. The log and `questions.json` are redacted: page text, URLs, model answers, and the wording of 8 questions about searches and AI chats are replaced with `[redacted]`. Ids, categories, similarity scores, abstention flags and exact abstention or error replies are kept, which is all the table above needs. To evaluate on your own history, write a new questions file.
 
 Failure analysis (five cases) is in [FINDINGS.md](FINDINGS.md); read its audit note first.
 
