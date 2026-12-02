@@ -1,0 +1,978 @@
+[
+  {
+    "question_id": 1,
+    "question": "[redacted]",
+    "topology": "direct",
+    "expected": "[redacted]",
+    "actual_answer": "[redacted]",
+    "retrieved_chunks": [
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.6870385335546064
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.4973068245330985
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.26047813517637364
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.20056505189775187
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.18969052876392367
+      }
+    ],
+    "is_negative_case": false,
+    "score": "PENDING_MANUAL_REVIEW"
+  },
+  {
+    "question_id": 2,
+    "question": "What is the key difference between model.children() and model.modules() in PyTorch?",
+    "topology": "direct",
+    "expected": "children() returns only the top-level (immediate) submodules, while modules() recursively iterates through all submodules including nested ones.",
+    "actual_answer": "[redacted]",
+    "retrieved_chunks": [
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.7121611237525991
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.6681235432624865
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.6476702077093909
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.5373710669654058
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.3978936313327338
+      }
+    ],
+    "is_negative_case": false,
+    "score": "PENDING_MANUAL_REVIEW"
+  },
+  {
+    "question_id": 3,
+    "question": "What happens if a CNN has two convolutional layers followed by MaxPool2d with kernel size 2 for a 28x28 image?",
+    "topology": "direct",
+    "expected": "The spatial dimensions reduce to 7x7 after two MaxPool2d layers each halving the dimensions (28→14→7).",
+    "actual_answer": "[redacted]",
+    "retrieved_chunks": [
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.6589039346942851
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.6464454880822972
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.640651180880032
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.6138406714559823
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.6011444988254288
+      }
+    ],
+    "is_negative_case": false,
+    "score": "PENDING_MANUAL_REVIEW"
+  },
+  {
+    "question_id": 4,
+    "question": "Who authored Grind 75?",
+    "topology": "direct",
+    "expected": "Yangshun Tay, the author of Blind 75",
+    "actual_answer": "[redacted]",
+    "retrieved_chunks": [
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.2860378623008809
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.27266196231187556
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.2615544264118915
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.17204927741012677
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.16974839513032558
+      }
+    ],
+    "is_negative_case": false,
+    "score": "PENDING_MANUAL_REVIEW"
+  },
+  {
+    "question_id": 5,
+    "question": "What platform is offering the Introduction to Large Language Models course?",
+    "topology": "direct",
+    "expected": "NPTEL (National Programme on Technology Enhanced Learning) via the SWAYAM platform",
+    "actual_answer": "[redacted]",
+    "retrieved_chunks": [
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.6179023709748211
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.40948405579207736
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.3355074124923476
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.2845199621868224
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.2792727912339241
+      }
+    ],
+    "is_negative_case": false,
+    "score": "PENDING_MANUAL_REVIEW"
+  },
+  {
+    "question_id": 6,
+    "question": "Who was batting for India in the ZIM vs IND T20I at 13.2 overs?",
+    "topology": "direct",
+    "expected": "Shreyas Iyer and Tilak Varma",
+    "actual_answer": "[redacted]",
+    "retrieved_chunks": [
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.5907571735752495
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.5794805098818558
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.3644175877964311
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.21125362478088938
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.17586536099131567
+      }
+    ],
+    "is_negative_case": false,
+    "score": "PENDING_MANUAL_REVIEW"
+  },
+  {
+    "question_id": 7,
+    "question": "What is the score of Zimbabwe in the ZIM vs IND match?",
+    "topology": "direct",
+    "expected": "125/7 (20 overs)",
+    "actual_answer": "[redacted]",
+    "retrieved_chunks": [
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.5187542371436702
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.44918334484103206
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.20273898178601846
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.159140895707505
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.15573596416999436
+      }
+    ],
+    "is_negative_case": false,
+    "score": "PENDING_MANUAL_REVIEW"
+  },
+  {
+    "question_id": 8,
+    "question": "[redacted]",
+    "topology": "direct",
+    "expected": "[redacted]",
+    "actual_answer": "Not in your history.",
+    "retrieved_chunks": [
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.30204230486085915
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.1849899943170017
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.18221074342728183
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.1338636766035508
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.11926240439787472
+      }
+    ],
+    "is_negative_case": true,
+    "score": "PENDING_MANUAL_REVIEW"
+  },
+  {
+    "question_id": 9,
+    "question": "Who created the makemore repository I looked at?",
+    "topology": "direct",
+    "expected": "Andrej Karpathy",
+    "actual_answer": "[redacted]",
+    "retrieved_chunks": [
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.36279418510112094
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.30755660623986847
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.2764476557036264
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.24201486283496532
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.19334677298584046
+      }
+    ],
+    "is_negative_case": false,
+    "score": "PENDING_MANUAL_REVIEW"
+  },
+  {
+    "question_id": 10,
+    "question": "What programming language is Call by Value about on Apna College?",
+    "topology": "direct",
+    "expected": "Java",
+    "actual_answer": "[redacted]",
+    "retrieved_chunks": [
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.4632568795459535
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.33813696049011466
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.29931061872117515
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.27804991937278944
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.2319593477188595
+      }
+    ],
+    "is_negative_case": false,
+    "score": "PENDING_MANUAL_REVIEW"
+  },
+  {
+    "question_id": 11,
+    "question": "Which of my GitHub repos are related to Mental Health and Reconciliation?",
+    "topology": "multi_hop",
+    "expected": "Mental-Health-in-Tech-Survey-EDA and reconcillationengine",
+    "actual_answer": "Not in your history.",
+    "retrieved_chunks": [
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.443917231301602
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.38372004240037083
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.2544177402035417
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.2283561680292443
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.21461237538347877
+      }
+    ],
+    "is_negative_case": true,
+    "score": "PENDING_MANUAL_REVIEW"
+  },
+  {
+    "question_id": 12,
+    "question": "[redacted]",
+    "topology": "multi_hop",
+    "expected": "[redacted]",
+    "actual_answer": "[redacted]",
+    "retrieved_chunks": [
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.4313776925510904
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.3880972066099755
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.3733405840410171
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.29219585424539374
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.2520384495350163
+      }
+    ],
+    "is_negative_case": false,
+    "score": "PENDING_MANUAL_REVIEW"
+  },
+  {
+    "question_id": 13,
+    "question": "[redacted]",
+    "topology": "multi_hop",
+    "expected": "[redacted]",
+    "actual_answer": "[redacted]",
+    "retrieved_chunks": [
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.4810332965235151
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.3237560794499017
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.2613090703531009
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.2462233818639421
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.20707766200037891
+      }
+    ],
+    "is_negative_case": false,
+    "score": "PENDING_MANUAL_REVIEW"
+  },
+  {
+    "question_id": 14,
+    "question": "What repos by HarshalAndhale9657 did I visit?",
+    "topology": "multi_hop",
+    "expected": "Campus-Lens, VEKTOR, SecondBrain, Mental-Health-in-Tech-Survey-EDA, and reconcillationengine.",
+    "actual_answer": "[redacted]",
+    "retrieved_chunks": [
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.4075862787921074
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.4006276012215253
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.28601394391558554
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.24932704861922472
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.2492741270339186
+      }
+    ],
+    "is_negative_case": false,
+    "score": "PENDING_MANUAL_REVIEW"
+  },
+  {
+    "question_id": 15,
+    "question": "Did I check any sports scores and coding documentation?",
+    "topology": "multi_hop",
+    "expected": "Yes, you checked IND vs ZIM T20I scores on Cricbuzz and viewed Torchvision RandomRotation documentation.",
+    "actual_answer": "[redacted]",
+    "retrieved_chunks": [
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.30790484178917377
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.2185319475569667
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.2143079595979397
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.20933435960590052
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.18523611460377964
+      }
+    ],
+    "is_negative_case": false,
+    "score": "PENDING_MANUAL_REVIEW"
+  },
+  {
+    "question_id": 16,
+    "question": "Did I use any NPTEL courses and Apna College resources today?",
+    "topology": "multi_hop",
+    "expected": "Yes, you previewed the Introduction to Large Language Models course on NPTEL and viewed Java Call by Value on Apna College.",
+    "actual_answer": "[redacted]",
+    "retrieved_chunks": [
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.5181828515100787
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.34397344016480247
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.3103541896275577
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.297082277523802
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.23597887610952262
+      }
+    ],
+    "is_negative_case": false,
+    "score": "PENDING_MANUAL_REVIEW"
+  },
+  {
+    "question_id": 17,
+    "question": "[redacted]",
+    "topology": "multi_hop",
+    "expected": "[redacted]",
+    "actual_answer": "ERROR: Groq API error (413): {\"error\":{\"message\":\"Request too large for model `llama-3.1-8b-instant` in organization `org_[redacted]` service tier `on_demand` on tokens per minute (TPM): Limit 6000, Requested 6795, please reduce your message size and try again. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing\",\"type\":\"tokens\",\"code\":\"rate_limit_exceeded\"}}\n",
+    "retrieved_chunks": [],
+    "is_negative_case": false,
+    "score": "PENDING_MANUAL_REVIEW"
+  },
+  {
+    "question_id": 18,
+    "question": "[redacted]",
+    "topology": "multi_hop",
+    "expected": "[redacted]",
+    "actual_answer": "[redacted]",
+    "retrieved_chunks": [
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 1
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 1
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 1
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 1
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 1
+      }
+    ],
+    "is_negative_case": false,
+    "score": "PENDING_MANUAL_REVIEW"
+  },
+  {
+    "question_id": 19,
+    "question": "What was the most recent thing I looked at on Apna College?",
+    "topology": "time_scoped",
+    "expected": "Call by Value (in Java)",
+    "actual_answer": "[redacted]",
+    "retrieved_chunks": [
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.5287944201712887
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.3434878476276604
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.33584825205351887
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.32005357861040185
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.24239787685934444
+      }
+    ],
+    "is_negative_case": false,
+    "score": "PENDING_MANUAL_REVIEW"
+  },
+  {
+    "question_id": 20,
+    "question": "What did I do on Github today?",
+    "topology": "time_scoped",
+    "expected": "You viewed multiple repositories: Campus-Lens, VEKTOR, SecondBrain, makemore, Mental-Health-in-Tech-Survey-EDA, and reconcillationengine.",
+    "actual_answer": "[redacted]",
+    "retrieved_chunks": [
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.511637822140396
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.44759435086317656
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.43006554277120745
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.4270241776036755
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.3515782533194717
+      }
+    ],
+    "is_negative_case": false,
+    "score": "PENDING_MANUAL_REVIEW"
+  },
+  {
+    "question_id": 21,
+    "question": "Did I look at any cricket scores today?",
+    "topology": "time_scoped",
+    "expected": "Yes, the ZIM vs IND 4th T20I match on Cricbuzz.",
+    "actual_answer": "[redacted]",
+    "retrieved_chunks": [
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.5753468356716546
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.5310797654295285
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.31430246659488104
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.22665200988365286
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.16312955256634332
+      }
+    ],
+    "is_negative_case": false,
+    "score": "PENDING_MANUAL_REVIEW"
+  },
+  {
+    "question_id": 22,
+    "question": "[redacted]",
+    "topology": "time_scoped",
+    "expected": "[redacted]",
+    "actual_answer": "[redacted]",
+    "retrieved_chunks": [
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.421338918842565
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.3480410885566044
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.26490548765896005
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.2513026963374443
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.2506678846672281
+      }
+    ],
+    "is_negative_case": false,
+    "score": "PENDING_MANUAL_REVIEW"
+  },
+  {
+    "question_id": 23,
+    "question": "Did I view any Torchvision docs in the last few hours?",
+    "topology": "time_scoped",
+    "expected": "Yes, the RandomRotation transform documentation.",
+    "actual_answer": "[redacted]",
+    "retrieved_chunks": [
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.39095478330425615
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.3153092342983853
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.3021996915340617
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.2536043906938896
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.23447721127690568
+      }
+    ],
+    "is_negative_case": false,
+    "score": "PENDING_MANUAL_REVIEW"
+  },
+  {
+    "question_id": 24,
+    "question": "[redacted]",
+    "topology": "time_scoped",
+    "expected": "[redacted]",
+    "actual_answer": "[redacted]",
+    "retrieved_chunks": [
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.48051167269503503
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.4551059767919783
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.4404779661983853
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.3001237720583132
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.2918266405852792
+      }
+    ],
+    "is_negative_case": false,
+    "score": "PENDING_MANUAL_REVIEW"
+  },
+  {
+    "question_id": 25,
+    "question": "What repos did I look at in the last 10 minutes?",
+    "topology": "time_scoped",
+    "expected": "Campus-Lens, VEKTOR, SecondBrain, and potentially others depending on exact timing.",
+    "actual_answer": "[redacted]",
+    "retrieved_chunks": [
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.32704706836869013
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.3187368676035094
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.2529425107384503
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.22929575232553567
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.21228466253602585
+      }
+    ],
+    "is_negative_case": false,
+    "score": "PENDING_MANUAL_REVIEW"
+  },
+  {
+    "question_id": 26,
+    "question": "Did I read any articles about the iPhone 16?",
+    "topology": "negative",
+    "expected": "Not in your history.",
+    "actual_answer": "Not in your history.",
+    "retrieved_chunks": [],
+    "is_negative_case": true,
+    "score": "PENDING_MANUAL_REVIEW"
+  },
+  {
+    "question_id": 27,
+    "question": "What was the score in the AUS vs ENG cricket match?",
+    "topology": "negative",
+    "expected": "Not in your history.",
+    "actual_answer": "Not in your history.",
+    "retrieved_chunks": [
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.5047149953416217
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.17746449381536822
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.1788911818123896
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.14320849091931287
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 0.13166460394860158
+      }
+    ],
+    "is_negative_case": true,
+    "score": "PENDING_MANUAL_REVIEW"
+  },
+  {
+    "question_id": 28,
+    "question": "Did I search for how to cook pasta?",
+    "topology": "negative",
+    "expected": "Not in your history.",
+    "actual_answer": "Not in your history.",
+    "retrieved_chunks": [
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 1
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 1
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 1
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 1
+      },
+      {
+        "text": "[redacted]",
+        "sourceUrl": "[redacted]",
+        "similarity": 1
+      }
+    ],
+    "is_negative_case": true,
+    "score": "PENDING_MANUAL_REVIEW"
+  },
+  {
+    "question_id": 29,
+    "question": "Which flights did I book to New York?",
+    "topology": "negative",
+    "expected": "Not in your history.",
+    "actual_answer": "Not in your history.",
+    "retrieved_chunks": [],
+    "is_negative_case": true,
+    "score": "PENDING_MANUAL_REVIEW"
+  },
+  {
+    "question_id": 30,
+    "question": "What is the capital of France according to my history?",
+    "topology": "negative",
+    "expected": "Not in your history.",
+    "actual_answer": "Not in your history.",
+    "retrieved_chunks": [],
+    "is_negative_case": true,
+    "score": "PENDING_MANUAL_REVIEW"
+  }
+]

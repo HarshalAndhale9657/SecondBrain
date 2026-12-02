@@ -1,0 +1,432 @@
+[
+  {
+    "id": 1,
+    "question": "[redacted]",
+    "topology": "direct",
+    "ground_truth_answer": "[redacted]",
+    "source_urls": [
+      "[redacted]"
+    ],
+    "source_quotes": [
+      "[redacted]"
+    ],
+    "expected_behavior": "correct",
+    "notes": "[redacted]"
+  },
+  {
+    "id": 2,
+    "question": "What is the key difference between model.children() and model.modules() in PyTorch?",
+    "topology": "direct",
+    "ground_truth_answer": "children() returns only the top-level (immediate) submodules, while modules() recursively iterates through all submodules including nested ones.",
+    "source_urls": [
+      "[redacted]"
+    ],
+    "source_quotes": [
+      "[redacted]",
+      "[redacted]"
+    ],
+    "expected_behavior": "correct",
+    "notes": "[redacted]"
+  },
+  {
+    "id": 3,
+    "question": "What happens if a CNN has two convolutional layers followed by MaxPool2d with kernel size 2 for a 28x28 image?",
+    "topology": "direct",
+    "ground_truth_answer": "The spatial dimensions reduce to 7x7 after two MaxPool2d layers each halving the dimensions (28→14→7).",
+    "source_urls": [
+      "[redacted]"
+    ],
+    "source_quotes": [
+      "[redacted]"
+    ],
+    "expected_behavior": "correct",
+    "notes": "[redacted]"
+  },
+  {
+    "id": 4,
+    "question": "Who authored Grind 75?",
+    "topology": "direct",
+    "ground_truth_answer": "Yangshun Tay, the author of Blind 75",
+    "source_urls": [
+      "[redacted]"
+    ],
+    "source_quotes": [
+      "[redacted]"
+    ],
+    "expected_behavior": "correct",
+    "notes": "[redacted]"
+  },
+  {
+    "id": 5,
+    "question": "What platform is offering the Introduction to Large Language Models course?",
+    "topology": "direct",
+    "ground_truth_answer": "NPTEL (National Programme on Technology Enhanced Learning) via the SWAYAM platform",
+    "source_urls": [
+      "[redacted]"
+    ],
+    "source_quotes": [
+      "[redacted]",
+      "[redacted]"
+    ],
+    "expected_behavior": "correct",
+    "notes": "[redacted]"
+  },
+  {
+    "id": 6,
+    "question": "Who was batting for India in the ZIM vs IND T20I at 13.2 overs?",
+    "topology": "direct",
+    "ground_truth_answer": "Shreyas Iyer and Tilak Varma",
+    "source_urls": [
+      "[redacted]"
+    ],
+    "source_quotes": [
+      "[redacted]",
+      "[redacted]"
+    ],
+    "expected_behavior": "correct",
+    "notes": "[redacted]"
+  },
+  {
+    "id": 7,
+    "question": "What is the score of Zimbabwe in the ZIM vs IND match?",
+    "topology": "direct",
+    "ground_truth_answer": "125/7 (20 overs)",
+    "source_urls": [
+      "[redacted]"
+    ],
+    "source_quotes": [
+      "[redacted]"
+    ],
+    "expected_behavior": "correct",
+    "notes": "[redacted]"
+  },
+  {
+    "id": 8,
+    "question": "[redacted]",
+    "topology": "direct",
+    "ground_truth_answer": "[redacted]",
+    "source_urls": [
+      "[redacted]"
+    ],
+    "source_quotes": [
+      "[redacted]"
+    ],
+    "expected_behavior": "correct",
+    "notes": "[redacted]"
+  },
+  {
+    "id": 9,
+    "question": "Who created the makemore repository I looked at?",
+    "topology": "direct",
+    "ground_truth_answer": "Andrej Karpathy",
+    "source_urls": [
+      "[redacted]"
+    ],
+    "source_quotes": [
+      "[redacted]",
+      "[redacted]"
+    ],
+    "expected_behavior": "correct",
+    "notes": "[redacted]"
+  },
+  {
+    "id": 10,
+    "question": "What programming language is Call by Value about on Apna College?",
+    "topology": "direct",
+    "ground_truth_answer": "Java",
+    "source_urls": [
+      "[redacted]"
+    ],
+    "source_quotes": [
+      "[redacted]",
+      "[redacted]"
+    ],
+    "expected_behavior": "correct",
+    "notes": "[redacted]"
+  },
+  {
+    "id": 11,
+    "question": "Which of my GitHub repos are related to Mental Health and Reconciliation?",
+    "topology": "multi_hop",
+    "ground_truth_answer": "Mental-Health-in-Tech-Survey-EDA and reconcillationengine",
+    "source_urls": [
+      "[redacted]",
+      "[redacted]"
+    ],
+    "source_quotes": [
+      "[redacted]",
+      "[redacted]"
+    ],
+    "expected_behavior": "correct",
+    "notes": "[redacted]"
+  },
+  {
+    "id": 12,
+    "question": "[redacted]",
+    "topology": "multi_hop",
+    "ground_truth_answer": "[redacted]",
+    "source_urls": [
+      "[redacted]",
+      "[redacted]"
+    ],
+    "source_quotes": [
+      "[redacted]",
+      "[redacted]"
+    ],
+    "expected_behavior": "correct",
+    "notes": "[redacted]"
+  },
+  {
+    "id": 13,
+    "question": "[redacted]",
+    "topology": "multi_hop",
+    "ground_truth_answer": "[redacted]",
+    "source_urls": [
+      "[redacted]",
+      "[redacted]"
+    ],
+    "source_quotes": [
+      "[redacted]",
+      "[redacted]"
+    ],
+    "expected_behavior": "correct",
+    "notes": "[redacted]"
+  },
+  {
+    "id": 14,
+    "question": "What repos by HarshalAndhale9657 did I visit?",
+    "topology": "multi_hop",
+    "ground_truth_answer": "Campus-Lens, VEKTOR, SecondBrain, Mental-Health-in-Tech-Survey-EDA, and reconcillationengine.",
+    "source_urls": [
+      "[redacted]",
+      "[redacted]",
+      "[redacted]",
+      "[redacted]",
+      "[redacted]"
+    ],
+    "source_quotes": [
+      "[redacted]",
+      "[redacted]",
+      "[redacted]",
+      "[redacted]",
+      "[redacted]"
+    ],
+    "expected_behavior": "correct",
+    "notes": "[redacted]"
+  },
+  {
+    "id": 15,
+    "question": "Did I check any sports scores and coding documentation?",
+    "topology": "multi_hop",
+    "ground_truth_answer": "Yes, you checked IND vs ZIM T20I scores on Cricbuzz and viewed Torchvision RandomRotation documentation.",
+    "source_urls": [
+      "[redacted]",
+      "[redacted]"
+    ],
+    "source_quotes": [
+      "[redacted]",
+      "[redacted]"
+    ],
+    "expected_behavior": "correct",
+    "notes": "[redacted]"
+  },
+  {
+    "id": 16,
+    "question": "Did I use any NPTEL courses and Apna College resources today?",
+    "topology": "multi_hop",
+    "ground_truth_answer": "Yes, you previewed the Introduction to Large Language Models course on NPTEL and viewed Java Call by Value on Apna College.",
+    "source_urls": [
+      "[redacted]",
+      "[redacted]"
+    ],
+    "source_quotes": [
+      "[redacted]",
+      "[redacted]"
+    ],
+    "expected_behavior": "correct",
+    "notes": "[redacted]"
+  },
+  {
+    "id": 17,
+    "question": "[redacted]",
+    "topology": "multi_hop",
+    "ground_truth_answer": "[redacted]",
+    "source_urls": [
+      "[redacted]",
+      "[redacted]"
+    ],
+    "source_quotes": [
+      "[redacted]",
+      "[redacted]"
+    ],
+    "expected_behavior": "correct",
+    "notes": "[redacted]"
+  },
+  {
+    "id": 18,
+    "question": "[redacted]",
+    "topology": "multi_hop",
+    "ground_truth_answer": "[redacted]",
+    "source_urls": [
+      "[redacted]",
+      "[redacted]"
+    ],
+    "source_quotes": [
+      "[redacted]",
+      "[redacted]"
+    ],
+    "expected_behavior": "correct",
+    "notes": "[redacted]"
+  },
+  {
+    "id": 19,
+    "question": "What was the most recent thing I looked at on Apna College?",
+    "topology": "time_scoped",
+    "ground_truth_answer": "Call by Value (in Java)",
+    "source_urls": [
+      "[redacted]"
+    ],
+    "source_quotes": [
+      "[redacted]"
+    ],
+    "expected_behavior": "correct",
+    "notes": "[redacted]"
+  },
+  {
+    "id": 20,
+    "question": "What did I do on Github today?",
+    "topology": "time_scoped",
+    "ground_truth_answer": "You viewed multiple repositories: Campus-Lens, VEKTOR, SecondBrain, makemore, Mental-Health-in-Tech-Survey-EDA, and reconcillationengine.",
+    "source_urls": [
+      "[redacted]",
+      "[redacted]"
+    ],
+    "source_quotes": [
+      "[redacted]",
+      "[redacted]"
+    ],
+    "expected_behavior": "correct",
+    "notes": "[redacted]"
+  },
+  {
+    "id": 21,
+    "question": "Did I look at any cricket scores today?",
+    "topology": "time_scoped",
+    "ground_truth_answer": "Yes, the ZIM vs IND 4th T20I match on Cricbuzz.",
+    "source_urls": [
+      "[redacted]"
+    ],
+    "source_quotes": [
+      "[redacted]"
+    ],
+    "expected_behavior": "correct",
+    "notes": "[redacted]"
+  },
+  {
+    "id": 22,
+    "question": "[redacted]",
+    "topology": "time_scoped",
+    "ground_truth_answer": "[redacted]",
+    "source_urls": [
+      "[redacted]"
+    ],
+    "source_quotes": [
+      "[redacted]"
+    ],
+    "expected_behavior": "correct",
+    "notes": "[redacted]"
+  },
+  {
+    "id": 23,
+    "question": "Did I view any Torchvision docs in the last few hours?",
+    "topology": "time_scoped",
+    "ground_truth_answer": "Yes, the RandomRotation transform documentation.",
+    "source_urls": [
+      "[redacted]"
+    ],
+    "source_quotes": [
+      "[redacted]"
+    ],
+    "expected_behavior": "correct",
+    "notes": "[redacted]"
+  },
+  {
+    "id": 24,
+    "question": "[redacted]",
+    "topology": "time_scoped",
+    "ground_truth_answer": "[redacted]",
+    "source_urls": [
+      "[redacted]"
+    ],
+    "source_quotes": [
+      "[redacted]"
+    ],
+    "expected_behavior": "correct",
+    "notes": "[redacted]"
+  },
+  {
+    "id": 25,
+    "question": "What repos did I look at in the last 10 minutes?",
+    "topology": "time_scoped",
+    "ground_truth_answer": "Campus-Lens, VEKTOR, SecondBrain, and potentially others depending on exact timing.",
+    "source_urls": [
+      "[redacted]"
+    ],
+    "source_quotes": [
+      "[redacted]",
+      "[redacted]"
+    ],
+    "expected_behavior": "correct",
+    "notes": "[redacted]"
+  },
+  {
+    "id": 26,
+    "question": "Did I read any articles about the iPhone 16?",
+    "topology": "negative",
+    "ground_truth_answer": "Not in your history.",
+    "source_urls": [],
+    "source_quotes": [],
+    "expected_behavior": "not_in_history",
+    "notes": "Negative case: iPhone 16 was never searched or read about. System must return 'Not in your history' without hallucinating."
+  },
+  {
+    "id": 27,
+    "question": "What was the score in the AUS vs ENG cricket match?",
+    "topology": "negative",
+    "ground_truth_answer": "Not in your history.",
+    "source_urls": [],
+    "source_quotes": [],
+    "expected_behavior": "not_in_history",
+    "notes": "Negative case: Only ZIM vs IND was viewed on Cricbuzz, not AUS vs ENG. Tests adjacent-topic rejection — both are cricket but different matches."
+  },
+  {
+    "id": 28,
+    "question": "Did I search for how to cook pasta?",
+    "topology": "negative",
+    "ground_truth_answer": "Not in your history.",
+    "source_urls": [],
+    "source_quotes": [],
+    "expected_behavior": "not_in_history",
+    "notes": "Negative case: Cooking was never part of browsing activity. Completely unrelated domain."
+  },
+  {
+    "id": 29,
+    "question": "Which flights did I book to New York?",
+    "topology": "negative",
+    "ground_truth_answer": "Not in your history.",
+    "source_urls": [],
+    "source_quotes": [],
+    "expected_behavior": "not_in_history",
+    "notes": "Negative case: No travel or flight booking pages were visited. Tests that the system doesn't confuse this with any visited page."
+  },
+  {
+    "id": 30,
+    "question": "What is the capital of France according to my history?",
+    "topology": "negative",
+    "ground_truth_answer": "Not in your history.",
+    "source_urls": [],
+    "source_quotes": [],
+    "expected_behavior": "not_in_history",
+    "notes": "Negative case: Tests LLM grounding — the LLM knows the answer (Paris) but must NOT use pre-training knowledge. Must respond 'Not in your history.'"
+  }
+]
